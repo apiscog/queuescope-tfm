@@ -20,6 +20,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink, useParams } from 'react-router';
 
 import { getComparison } from './api';
+import { DelayedApiHint } from './DelayedApiHint';
 import { policyColors, policyName } from './comparison-presentation';
 import { PriorityWaitingChart } from './PriorityWaitingChart';
 import { TaskTimeline } from './TaskTimeline';
@@ -97,16 +98,12 @@ export function ComparisonPage() {
         ← Tornar als escenaris
       </Link>
       {comparison.isPending && (
-        <Stack
-          direction="row"
-          spacing={2}
-          role="status"
-          sx={{ alignItems: 'center' }}
-        >
-          <CircularProgress size={24} />
-          <Typography>
-            Carregant la comparació. El servidor pot trigar a respondre.
-          </Typography>
+        <Stack spacing={1} role="status">
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            <CircularProgress size={24} />
+            <Typography>Carregant la comparació…</Typography>
+          </Stack>
+          <DelayedApiHint />
         </Stack>
       )}
       {comparison.isError && (

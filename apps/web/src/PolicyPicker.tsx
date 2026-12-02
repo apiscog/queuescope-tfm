@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { createComparison } from './api';
+import { DelayedApiHint } from './DelayedApiHint';
 import { colors } from './theme';
 
 const policyOptions: Array<{
@@ -222,6 +223,7 @@ export function PolicyPicker({ scenarioId }: { scenarioId: string }) {
               ? 'Executant la comparació…'
               : 'Executa la comparació'}
           </Button>
+          {comparison.isPending && <DelayedApiHint />}
         </Stack>
       </CardContent>
     </Card>
