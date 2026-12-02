@@ -25,6 +25,7 @@ import { useForm } from 'react-hook-form';
 import { Link as RouterLink, useNavigate } from 'react-router';
 
 import { createScenario, previewScenario } from './api';
+import { DelayedApiHint } from './DelayedApiHint';
 import { colors } from './theme';
 
 interface FormValues {
@@ -309,6 +310,7 @@ export function ScenarioForm() {
                 ? 'Generant tasques…'
                 : 'Previsualitza les tasques →'}
             </Button>
+            {previewRequest.isPending && <DelayedApiHint />}
           </Stack>
         </Paper>
         <Paper
@@ -424,6 +426,7 @@ export function ScenarioForm() {
           >
             {saveRequest.isPending ? 'Desant…' : 'Desa aquest escenari'}
           </Button>
+          {saveRequest.isPending && <DelayedApiHint />}
         </Stack>
       )}
     </Stack>

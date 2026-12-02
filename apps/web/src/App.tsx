@@ -34,16 +34,21 @@ import {
 } from 'react-router';
 
 import { getScenario, listScenarios } from './api';
-import { PolicyPicker } from './PolicyPicker';
+import { DelayedApiHint } from './DelayedApiHint';
 import { QueueIllustration } from './QueueIllustration';
 import { QueueMark } from './QueueMark';
-import { ScenarioForm } from './ScenarioForm';
 import { colors, theme } from './theme';
 
 const ComparisonPage = lazy(() =>
   import('./ComparisonPage').then((module) => ({
     default: module.ComparisonPage,
   })),
+);
+const ScenarioForm = lazy(() =>
+  import('./ScenarioForm').then((module) => ({ default: module.ScenarioForm })),
+);
+const PolicyPicker = lazy(() =>
+  import('./PolicyPicker').then((module) => ({ default: module.PolicyPicker })),
 );
 
 function QueryFeedback({ error, retry }: { error: Error; retry: () => void }) {
@@ -63,16 +68,12 @@ function QueryFeedback({ error, retry }: { error: Error; retry: () => void }) {
 
 function LoadingState() {
   return (
-    <Stack
-      direction="row"
-      sx={{ alignItems: 'center' }}
-      spacing={2}
-      role="status"
-    >
-      <CircularProgress size={24} />
-      <Typography>
-        Carregant dades. El servidor pot trigar a respondre.
-      </Typography>
+    <Stack spacing={1} role="status">
+      <Stack direction="row" sx={{ alignItems: 'center' }} spacing={2}>
+        <CircularProgress size={24} />
+        <Typography>Carregant dades…</Typography>
+      </Stack>
+      <DelayedApiHint />
     </Stack>
   );
 }
@@ -492,7 +493,9 @@ function ScenarioDetail() {
               </TableBody>
             </Table>
           </TableContainer>
-          <PolicyPicker scenarioId={scenario.data.id} />
+          <Suspense fallback={<LoadingState />}>
+            <PolicyPicker scenarioId={scenario.data.id} />
+          </Suspense>
         </>
       )}
     </Stack>
@@ -512,7 +515,14 @@ export function App() {
         >
           <Routes>
             <Route path="/" element={<ScenarioList />} />
-            <Route path="/scenarios/new" element={<ScenarioForm />} />
+            <Route
+              path="/scenarios/new"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <ScenarioForm />
+                </Suspense>
+              }
+            />
             <Route path="/scenarios/:id" element={<ScenarioDetail />} />
             <Route
               path="/comparisons/:id"

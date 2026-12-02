@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: queuescope-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run db:generate --workspace @queuescope/api && npm run build --workspace @queuescope/contracts && npm run build --workspace @queuescope/simulation-engine && npm run build --workspace @queuescope/api
+    startCommand: npm run db:migrate --workspace @queuescope/api && npm run start --workspace @queuescope/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: MAX_SCENARIO_TASKS
+        value: 1000

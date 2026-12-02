@@ -22,7 +22,7 @@ async function get(
     response = await fetch(`${apiUrl.replace(/\/$/, '')}${path}`);
   } catch {
     throw new Error(
-      "No s'ha pogut contactar amb l'API. Comprova que estigui en marxa.",
+      "No s'ha pogut contactar amb l'API. Comprova la connexió i torna-ho a provar.",
     );
   }
   if (!response.ok) {
@@ -49,7 +49,7 @@ async function post(path: string, body: unknown): Promise<unknown> {
     });
   } catch {
     throw new Error(
-      "No s'ha pogut contactar amb l'API. Comprova que estigui en marxa.",
+      "No s'ha pogut contactar amb l'API. Comprova la connexió i torna-ho a provar.",
     );
   }
   if (!response.ok) {

@@ -25,6 +25,8 @@ La versió de Node està fixada a `.nvmrc` i `.node-version`. Amb `fnm`, es pot 
 
 Les proves manuals de l'API estan explicades a `docs/architecture/api-and-persistence.md`. El primer recorregut web està descrit a `docs/architecture/web-interface.md`. Per veure les taules i les files també es pot executar `npm run db:studio --workspace @queuescope/api`.
 
+La configuració preparada per a Vercel, Render i Neon i els passos que encara s'han de validar estan descrits a `docs/architecture/deployment.md`. No s'han d'introduir credencials en fitxers versionats.
+
 Per provar el laboratori de decisions, crea una comparació nova i obre la seva pàgina de resultats. A «Línia temporal per worker», selecciona una política i avança esdeveniment a esdeveniment. La vista mostra entrada, cua, workers, tasques acabades i el motiu de cada despatx. Les comparacions creades abans de la migració de la traça continuen mostrant la línia temporal estàtica. `docs/architecture/visual-identity.md` explica la lectura de la vista.
 
 | Servei         | Adreça                       |
@@ -67,17 +69,17 @@ scripts/                  Automatitzacions reproduïbles
 
 ## Progrés
 
-| Fase                       | Estat      | Evidència                                                                                  | Bloquejos | Pròxima acció |
-| -------------------------- | ---------- | ------------------------------------------------------------------------------------------ | --------- | ------------- |
-| 0. Inicialització          | Completada | Instal·lació, format, lint, typecheck, tests, build, Compose i endpoints mínims verificats |           |               |
-| 1. Domini                  | Completada | Contractes Zod, regles documentades, exemples JSON i proves automatitzades                 |           |               |
-| 2. Motor FIFO              | Completada | Temps virtual, cua d'esdeveniments, FIFO i 13 proves del motor                             |           |               |
-| 3. Polítiques              | Completada | Prioritat estricta, envelliment, factoria i 35 proves del motor                            |           |               |
-| 4. Generador i mètriques   | Completada | Generació amb llavor, mètriques agregades, 58 proves del motor i 11 de contractes          |           |               |
-| 5. API i persistència      | Completada | Escenaris, comparacions, previsualització, migracions i persistència verificats            |           |               |
-| 6. Interfície funcional    | Completada | Flux web de creació, previsualització, comparació i recuperació verificat                  |           |               |
-| 7. Visualització           | Completada | Dos gràfics interpretables verificats amb les taules de valors exactes                     |           |               |
-| 8. Identitat visual        | Completada | Marca, quatre rutes, línia temporal, reproducció i revisió mòbil verificades               |           |               |
-| 9. Qualitat i desplegament | Pendent    |                                                                                            |           |               |
-| 10. Entrega                | Pendent    |                                                                                            |           |               |
-| 11. Vídeo                  | Pendent    |                                                                                            |           |               |
+| Fase                       | Estat      | Evidència                                                                                  | Bloquejos | Pròxima acció                             |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------ | --------- | ----------------------------------------- |
+| 0. Inicialització          | Completada | Instal·lació, format, lint, typecheck, tests, build, Compose i endpoints mínims verificats |           |                                           |
+| 1. Domini                  | Completada | Contractes Zod, regles documentades, exemples JSON i proves automatitzades                 |           |                                           |
+| 2. Motor FIFO              | Completada | Temps virtual, cua d'esdeveniments, FIFO i 13 proves del motor                             |           |                                           |
+| 3. Polítiques              | Completada | Prioritat estricta, envelliment, factoria i 35 proves del motor                            |           |                                           |
+| 4. Generador i mètriques   | Completada | Generació amb llavor, mètriques agregades, 58 proves del motor i 11 de contractes          |           |                                           |
+| 5. API i persistència      | Completada | Escenaris, comparacions, previsualització, migracions i persistència verificats            |           |                                           |
+| 6. Interfície funcional    | Completada | Flux web de creació, previsualització, comparació i recuperació verificat                  |           |                                           |
+| 7. Visualització           | Completada | Dos gràfics interpretables verificats amb les taules de valors exactes                     |           |                                           |
+| 8. Identitat visual        | Completada | Marca, quatre rutes, línia temporal, reproducció i revisió mòbil verificades               |           |                                           |
+| 9. Qualitat i desplegament | En curs    | Configuració versionada i avís de reactivació preparats                                    |           | Provar l'entorn net i els serveis públics |
+| 10. Entrega                | Pendent    |                                                                                            |           |                                           |
+| 11. Vídeo                  | Pendent    |                                                                                            |           |                                           |

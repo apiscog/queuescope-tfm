@@ -185,7 +185,7 @@ describe('interfície d’escenaris', () => {
     renderApp();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Previsualitza les tasques' }),
+      await screen.findByRole('button', { name: 'Previsualitza les tasques' }),
     );
     expect(
       await screen.findByRole('heading', { name: 'Previsualització' }),
@@ -207,13 +207,15 @@ describe('interfície d’escenaris', () => {
     renderApp();
 
     fireEvent.change(
-      screen.getByRole('spinbutton', { name: 'Arribada mínima (ticks)' }),
+      await screen.findByRole('spinbutton', {
+        name: 'Arribada mínima (ticks)',
+      }),
       {
         target: { value: '8' },
       },
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'Previsualitza les tasques' }),
+      await screen.findByRole('button', { name: 'Previsualitza les tasques' }),
     );
 
     expect(
@@ -233,7 +235,7 @@ describe('interfície d’escenaris', () => {
       await screen.findByRole('heading', { name: 'Escenari de prova' }),
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Executa la comparació' }),
+      await screen.findByRole('button', { name: 'Executa la comparació' }),
     );
 
     expect(
@@ -264,7 +266,7 @@ describe('interfície d’escenaris', () => {
       await screen.findByRole('heading', { name: 'Escenari de prova' }),
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole('checkbox', { name: /Prioritat estricta/ }),
+      await screen.findByRole('checkbox', { name: /Prioritat estricta/ }),
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'Executa la comparació' }),
@@ -293,7 +295,9 @@ describe('interfície d’escenaris', () => {
       await screen.findByRole('heading', { name: 'Escenari de prova' }),
     ).toBeTruthy();
     fireEvent.click(
-      screen.getByRole('checkbox', { name: /Prioritat amb envelliment/ }),
+      await screen.findByRole('checkbox', {
+        name: /Prioritat amb envelliment/,
+      }),
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'Executa la comparació' }),
