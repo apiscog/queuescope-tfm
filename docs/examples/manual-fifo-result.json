@@ -3,6 +3,67 @@
   "scenarioId": "scenario-manual-001",
   "policy": { "id": "fifo" },
   "engineVersion": "manual-reference-v1",
+  "events": [
+    { "sequence": 0, "time": 0, "kind": "arrival", "taskId": "task-a" },
+    {
+      "sequence": 1,
+      "time": 0,
+      "kind": "dispatch",
+      "taskId": "task-a",
+      "workerId": "worker-1",
+      "candidateTaskIds": ["task-a"],
+      "reason": {
+        "basis": "only-ready",
+        "tieBreak": null,
+        "selectionValue": null
+      }
+    },
+    { "sequence": 2, "time": 1, "kind": "arrival", "taskId": "task-b" },
+    { "sequence": 3, "time": 1, "kind": "arrival", "taskId": "task-c" },
+    {
+      "sequence": 4,
+      "time": 4,
+      "kind": "completion",
+      "taskId": "task-a",
+      "workerId": "worker-1"
+    },
+    {
+      "sequence": 5,
+      "time": 4,
+      "kind": "dispatch",
+      "taskId": "task-b",
+      "workerId": "worker-1",
+      "candidateTaskIds": ["task-b", "task-c"],
+      "reason": { "basis": "fifo", "tieBreak": "sequence", "selectionValue": 1 }
+    },
+    {
+      "sequence": 6,
+      "time": 6,
+      "kind": "completion",
+      "taskId": "task-b",
+      "workerId": "worker-1"
+    },
+    {
+      "sequence": 7,
+      "time": 6,
+      "kind": "dispatch",
+      "taskId": "task-c",
+      "workerId": "worker-1",
+      "candidateTaskIds": ["task-c"],
+      "reason": {
+        "basis": "only-ready",
+        "tieBreak": null,
+        "selectionValue": null
+      }
+    },
+    {
+      "sequence": 8,
+      "time": 7,
+      "kind": "completion",
+      "taskId": "task-c",
+      "workerId": "worker-1"
+    }
+  ],
   "taskResults": [
     {
       "taskId": "task-a",

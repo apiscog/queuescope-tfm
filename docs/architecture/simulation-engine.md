@@ -99,7 +99,8 @@ EngineRunResult
 ├── scenarioId
 ├── policy
 ├── engineVersion
-└── taskResults[]
+├── taskResults[]
+└── events[]
 ```
 
 La funció pública `runSimulation` completa aquesta informació amb `RunMetrics` i valida el `RunResult` final:
@@ -118,6 +119,10 @@ RunResultSchema --> RunResult
 ```
 
 La separació conserva les mesures individuals necessàries per explicar cada agregat i evita barrejar fórmules estadístiques amb la gestió d'esdeveniments.
+
+La traça `events[]` registra cada arribada, finalització i despatx amb un número de seqüència consecutiu i el tick virtual. Conserva l'ordre efectiu del motor fins i tot quan diversos fets comparteixen tick. En un despatx també registra el worker, les tasques candidates i el criteri emprat. FIFO usa l'arribada més antiga, la prioritat estricta usa la prioritat inicial i l'envelliment usa la prioritat efectiva calculada en aquell tick. Si hi ha empat, la traça indica si s'ha resolt per arribada, ordre d'entrada o identificador.
+
+Aquesta informació només descriu una decisió que el planificador ja ha pres. No altera la selecció ni les mètriques. La versió del motor per a les execucions noves és `0.4.0`.
 
 ## Verificació
 

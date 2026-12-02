@@ -1,4 +1,5 @@
 import type {
+  DispatchReason,
   PolicyConfiguration,
   TaskDefinition,
 } from '@queuescope/contracts';
@@ -14,6 +15,12 @@ export interface SchedulingPolicy {
     readyTasks: readonly TaskDefinition[],
     context: SchedulingContext,
   ): TaskDefinition | undefined;
+
+  describeSelection(
+    readyTasks: readonly TaskDefinition[],
+    selected: TaskDefinition,
+    context: SchedulingContext,
+  ): DispatchReason;
 }
 
 export function policyConfigurationsEqual(

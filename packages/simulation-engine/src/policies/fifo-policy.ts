@@ -1,10 +1,11 @@
-import type { TaskDefinition } from '@queuescope/contracts';
+import type { DispatchReason, TaskDefinition } from '@queuescope/contracts';
 
 import { compareIdentifiers } from '../domain/compare-identifiers.js';
 import type {
   SchedulingContext,
   SchedulingPolicy,
 } from './scheduling-policy.js';
+import { selectionReason } from './selection-reason.js';
 
 export function compareTasksByFifo(
   left: TaskDefinition,
@@ -37,5 +38,17 @@ export class FifoPolicy implements SchedulingPolicy {
     }
 
     return selectedTask;
+  }
+
+  describeSelection(
+    readyTasks: readonly TaskDefinition[],
+    selected: TaskDefinition,
+  ): DispatchReason {
+    return selectionReason(
+      'fifo',
+      readyTasks,
+      selected,
+      (task) => task.arrivalTime,
+    );
   }
 }

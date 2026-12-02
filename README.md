@@ -25,6 +25,8 @@ La versió de Node està fixada a `.nvmrc` i `.node-version`. Amb `fnm`, es pot 
 
 Les proves manuals de l'API estan explicades a `docs/architecture/api-and-persistence.md`. El primer recorregut web està descrit a `docs/architecture/web-interface.md`. Per veure les taules i les files també es pot executar `npm run db:studio --workspace @queuescope/api`.
 
+Per provar el laboratori de decisions, crea una comparació nova i obre la seva pàgina de resultats. A «Línia temporal per worker», selecciona una política i avança esdeveniment a esdeveniment. La vista mostra entrada, cua, workers, tasques acabades i el motiu de cada despatx. Les comparacions creades abans de la migració de la traça continuen mostrant la línia temporal estàtica. `docs/architecture/visual-identity.md` explica la lectura de la vista.
+
 | Servei         | Adreça                       |
 | -------------- | ---------------------------- |
 | Web            | http://localhost:5173        |

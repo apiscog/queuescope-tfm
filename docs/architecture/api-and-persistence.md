@@ -97,6 +97,12 @@ El primer comandament és necessari quan es modifica el model de Prisma. La migr
 
 La comprovació local de desenvolupament ha creat i recuperat una comparació amb PostgreSQL real. L'usuari ha repetit el recorregut a Swagger i ha obtingut la mateixa comparació després de reiniciar l'API. La interfície React i els gràfics es construiran en fases posteriors.
 
+### Traça de reproducció de les execucions noves
+
+La migració `20261202120000_run_replay_events` afegeix el camp JSON opcional `events` a cada execució. El motor hi escriu els esdeveniments en ordre, inclosos els despatxos que comparteixen tick. `GET /comparisons/{id}` retorna la mateixa traça desada. El camp és opcional perquè les comparacions creades abans de la migració continuïn sent consultables.
+
+La migració s'ha aplicat al PostgreSQL local. Una comparació nova amb `scenario-comparison-001` s'ha creat i recuperat per HTTP amb les tres polítiques i nou esdeveniments per execució. Al tick 4, FIFO despatxa `task-b` i prioritat estricta despatxa `task-c`. Els resultats individuals persistits coincideixen amb les decisions registrades.
+
 L'escenari de prova creat amb un comandament de PowerShell conté un caràcter mal codificat al nom. Les tasques i les mètriques no han canviat. El fitxer d'exemple del repositori conserva el text correcte. Les càrregues futures de fitxers amb accents han d'enviar el cos HTTP codificat explícitament en UTF-8.
 
 ## Tercer recorregut: previsualització reproduïble

@@ -2,6 +2,7 @@ import {
   RunInputSchema,
   TaskResultSchema,
   type RunInput,
+  type ReplayEvent,
   type TaskDefinition,
   type TaskResult,
 } from '@queuescope/contracts';
@@ -70,6 +71,7 @@ export class SimulationEngine {
     const eventQueue = new FutureEventQueue();
     const readyTasks: TaskDefinition[] = [];
     const completedTasks: CompletedTask[] = [];
+    const replayEvents: ReplayEvent[] = [];
     const taskStates = new Map<string, TaskLifecycleState>();
 
     for (const task of validatedInput.scenario.tasks) {
@@ -93,8 +95,9 @@ export class SimulationEngine {
         workers,
         taskStates,
         completedTasks,
+        replayEvents,
       );
-      this.processArrivals(events, readyTasks, taskStates);
+      this.processArrivals(events, readyTasks, taskStates, replayEvents);
       this.assignReadyTasks(
         currentTime,
         workers,
@@ -102,6 +105,7 @@ export class SimulationEngine {
         taskStates,
         eventQueue,
         policy,
+        replayEvents,
       );
     }
 
@@ -129,6 +133,7 @@ export class SimulationEngine {
       policy: validatedInput.policy,
       engineVersion: validatedInput.engineVersion,
       taskResults,
+      events: replayEvents,
     };
   }
 
@@ -138,6 +143,7 @@ export class SimulationEngine {
     workers: WorkerState[],
     taskStates: Map<string, TaskLifecycleState>,
     completedTasks: CompletedTask[],
+    replayEvents: ReplayEvent[],
   ): void {
     for (const event of events) {
       if (event.kind !== 'task-completion') {
@@ -179,6 +185,13 @@ export class SimulationEngine {
           turnaroundTime: currentTime - event.task.arrivalTime,
         }),
       });
+      replayEvents.push({
+        sequence: replayEvents.length,
+        kind: 'completion',
+        time: currentTime,
+        taskId: event.task.id,
+        workerId: event.workerId,
+      });
     }
   }
 
@@ -186,6 +199,7 @@ export class SimulationEngine {
     events: readonly SimulationEvent[],
     readyTasks: TaskDefinition[],
     taskStates: Map<string, TaskLifecycleState>,
+    replayEvents: ReplayEvent[],
   ): void {
     for (const event of events) {
       if (event.kind !== 'task-arrival') {
@@ -198,6 +212,12 @@ export class SimulationEngine {
       );
       taskStates.set(event.task.id, 'ready');
       readyTasks.push(event.task);
+      replayEvents.push({
+        sequence: replayEvents.length,
+        kind: 'arrival',
+        time: event.time,
+        taskId: event.task.id,
+      });
     }
   }
 
@@ -208,6 +228,7 @@ export class SimulationEngine {
     taskStates: Map<string, TaskLifecycleState>,
     eventQueue: FutureEventQueue,
     policy: SchedulingPolicy,
+    replayEvents: ReplayEvent[],
   ): void {
     for (const worker of workers) {
       if (worker.activeTaskId !== null) {
@@ -228,6 +249,11 @@ export class SimulationEngine {
         'selected task cannot start before arrival',
       );
 
+      const candidateTaskIds = readyTasks.map((task) => task.id);
+      const reason = policy.describeSelection(readyTasks, selectedTask, {
+        currentTime,
+      });
+
       const readyTaskIndex = readyTasks.findIndex(
         (task) => task.id === selectedTask.id,
       );
@@ -239,6 +265,15 @@ export class SimulationEngine {
 
       worker.activeTaskId = selectedTask.id;
       taskStates.set(selectedTask.id, 'active');
+      replayEvents.push({
+        sequence: replayEvents.length,
+        kind: 'dispatch',
+        time: currentTime,
+        taskId: selectedTask.id,
+        workerId: worker.id,
+        candidateTaskIds,
+        reason,
+      });
       const completionEvent: TaskCompletionEvent = {
         kind: 'task-completion',
         time: calculateCompletionTime(

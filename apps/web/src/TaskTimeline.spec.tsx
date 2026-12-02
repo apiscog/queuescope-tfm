@@ -7,10 +7,16 @@ import {
   screen,
   within,
 } from '@testing-library/react';
-import type { RunResult, TaskResult } from '@queuescope/contracts';
+import type {
+  ReplayEvent,
+  RunResult,
+  TaskDefinition,
+  TaskResult,
+} from '@queuescope/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TaskTimeline } from './TaskTimeline';
+import { DecisionScene } from './DecisionScene';
 
 const fifoTasks: TaskResult[] = [
   {
@@ -58,10 +64,104 @@ const priorityTasks: TaskResult[] = [
   },
 ];
 
+const tasks: TaskDefinition[] = [
+  {
+    id: 'task-a',
+    sequence: 0,
+    type: 'test',
+    arrivalTime: 0,
+    serviceDuration: 3,
+    initialPriority: 1,
+  },
+  {
+    id: 'task-b',
+    sequence: 1,
+    type: 'test',
+    arrivalTime: 0,
+    serviceDuration: 2,
+    initialPriority: 5,
+  },
+];
+
+const fifoEvents: ReplayEvent[] = [
+  { sequence: 0, time: 0, kind: 'arrival', taskId: 'task-a' },
+  { sequence: 1, time: 0, kind: 'arrival', taskId: 'task-b' },
+  {
+    sequence: 2,
+    time: 0,
+    kind: 'dispatch',
+    taskId: 'task-a',
+    workerId: 'worker-1',
+    candidateTaskIds: ['task-a', 'task-b'],
+    reason: { basis: 'fifo', selectionValue: 0, tieBreak: 'sequence' },
+  },
+  {
+    sequence: 3,
+    time: 3,
+    kind: 'completion',
+    taskId: 'task-a',
+    workerId: 'worker-1',
+  },
+  {
+    sequence: 4,
+    time: 3,
+    kind: 'dispatch',
+    taskId: 'task-b',
+    workerId: 'worker-1',
+    candidateTaskIds: ['task-b'],
+    reason: { basis: 'only-ready', selectionValue: null, tieBreak: null },
+  },
+  {
+    sequence: 5,
+    time: 5,
+    kind: 'completion',
+    taskId: 'task-b',
+    workerId: 'worker-1',
+  },
+];
+
+const priorityEvents: ReplayEvent[] = [
+  { sequence: 0, time: 0, kind: 'arrival', taskId: 'task-a' },
+  { sequence: 1, time: 0, kind: 'arrival', taskId: 'task-b' },
+  {
+    sequence: 2,
+    time: 0,
+    kind: 'dispatch',
+    taskId: 'task-b',
+    workerId: 'worker-1',
+    candidateTaskIds: ['task-a', 'task-b'],
+    reason: { basis: 'strict-priority', selectionValue: 5, tieBreak: null },
+  },
+  {
+    sequence: 3,
+    time: 2,
+    kind: 'completion',
+    taskId: 'task-b',
+    workerId: 'worker-1',
+  },
+  {
+    sequence: 4,
+    time: 2,
+    kind: 'dispatch',
+    taskId: 'task-a',
+    workerId: 'worker-1',
+    candidateTaskIds: ['task-a'],
+    reason: { basis: 'only-ready', selectionValue: null, tieBreak: null },
+  },
+  {
+    sequence: 5,
+    time: 5,
+    kind: 'completion',
+    taskId: 'task-a',
+    workerId: 'worker-1',
+  },
+];
+
 function makeRun(
   runId: string,
   policy: RunResult['policy'],
   taskResults: TaskResult[],
+  events: ReplayEvent[],
 ): RunResult {
   const waits = taskResults
     .map((task) => task.waitingTime)
@@ -82,6 +182,7 @@ function makeRun(
     policy,
     engineVersion: '0.3.0',
     taskResults,
+    events,
     metrics: {
       completedTaskCount: 2,
       simulationSpan: 5,
@@ -118,34 +219,92 @@ afterEach(() => {
 });
 
 describe('línia temporal de tasques', () => {
-  it('avança pels esdeveniments desats i actualitza la cua i el worker', () => {
+  it('manté visible la tasca despatxada encara que la cua sigui llarga', () => {
+    const manyTasks: TaskDefinition[] = Array.from(
+      { length: 8 },
+      (_, index) => ({
+        id: `task-${index + 1}`,
+        sequence: index,
+        type: 'test',
+        arrivalTime: 0,
+        serviceDuration: 1,
+        initialPriority: index + 1,
+      }),
+    );
+    const events: ReplayEvent[] = [
+      ...manyTasks.map((task, sequence) => ({
+        sequence,
+        time: 0,
+        kind: 'arrival' as const,
+        taskId: task.id,
+      })),
+      {
+        sequence: 8,
+        time: 0,
+        kind: 'dispatch',
+        taskId: 'task-8',
+        workerId: 'worker-1',
+        candidateTaskIds: manyTasks.map((task) => task.id),
+        reason: { basis: 'strict-priority', selectionValue: 8, tieBreak: null },
+      },
+    ];
     render(
-      <TaskTimeline
-        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks)]}
-        workerCount={1}
+      <DecisionScene
+        events={events}
+        tasks={manyTasks}
+        results={[]}
+        workerIds={['worker-1']}
+        accent="#A95820"
       />,
     );
 
-    expect(screen.getByText('TICK 0 · ESDEVENIMENT 1 DE 3')).toBeTruthy();
+    const next = screen.getByRole('button', { name: 'Avança un esdeveniment' });
+    for (let index = 0; index < 8; index += 1) fireEvent.click(next);
+    const queue = screen.getByRole('region', { name: 'Cua de tasques' });
+    expect(within(queue).getByText('task-8')).toBeTruthy();
+    expect(within(queue).getByText('+2 més')).toBeTruthy();
+    fireEvent.click(next);
+    expect(screen.getByText(/Prioritat inicial més alta \(8\)/)).toBeTruthy();
     expect(
-      within(screen.getByRole('region', { name: 'Tasques en cua' })).getByText(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('task-8'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reinicia la vista' }));
+    expect(
+      screen.getByText('ABANS DEL PRIMER ESDEVENIMENT · 9 PASSOS'),
+    ).toBeTruthy();
+  });
+  it('avança pels esdeveniments desats i actualitza la cua i el worker', () => {
+    render(
+      <TaskTimeline
+        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks, fifoEvents)]}
+        workerCount={1}
+        tasks={tasks}
+      />,
+    );
+
+    const next = screen.getByRole('button', { name: 'Avança un esdeveniment' });
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 2 DE 6')).toBeTruthy();
+    expect(
+      within(screen.getByRole('region', { name: 'Cua de tasques' })).getByText(
         'task-b',
       ),
     ).toBeTruthy();
+    fireEvent.click(next);
     expect(
       within(
-        screen.getByRole('region', { name: 'Estat dels workers' }),
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
       ).getByText('task-a'),
     ).toBeTruthy();
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Esdeveniment següent' }),
-    );
-    expect(screen.getByText('TICK 3 · ESDEVENIMENT 2 DE 3')).toBeTruthy();
+    fireEvent.click(next);
+    expect(screen.getByText('TICK 3 · ESDEVENIMENT 4 DE 6')).toBeTruthy();
     expect(
       within(
-        screen.getByRole('region', { name: 'Estat dels workers' }),
-      ).getByText('task-b'),
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('Lliure'),
     ).toBeTruthy();
     expect(
       within(
@@ -158,18 +317,19 @@ describe('línia temporal de tasques', () => {
     vi.useFakeTimers();
     render(
       <TaskTimeline
-        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks)]}
+        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks, fifoEvents)]}
         workerCount={1}
+        tasks={tasks}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Inicia' }));
-    act(() => vi.advanceTimersByTime(900));
-    expect(screen.getByText('TICK 3 · ESDEVENIMENT 2 DE 3')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reprodueix' }));
+    act(() => vi.advanceTimersByTime(950));
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 1 DE 6')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Pausa' }));
     act(() => vi.advanceTimersByTime(1800));
-    expect(screen.getByText('TICK 3 · ESDEVENIMENT 2 DE 3')).toBeTruthy();
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 1 DE 6')).toBeTruthy();
   });
 
   it('manté els passos manuals quan es demana moviment reduït', () => {
@@ -185,26 +345,33 @@ describe('línia temporal de tasques', () => {
     }));
     render(
       <TaskTimeline
-        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks)]}
+        runs={[makeRun('fifo-run', { id: 'fifo' }, fifoTasks, fifoEvents)]}
         workerCount={1}
+        tasks={tasks}
       />,
     );
 
-    expect(screen.queryByRole('button', { name: 'Inicia' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reprodueix' })).toBeNull();
     fireEvent.click(
-      screen.getByRole('button', { name: 'Esdeveniment següent' }),
+      screen.getByRole('button', { name: 'Avança un esdeveniment' }),
     );
-    expect(screen.getByText('TICK 3 · ESDEVENIMENT 2 DE 3')).toBeTruthy();
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 1 DE 6')).toBeTruthy();
   });
 
   it('mostra els temps desats de la política seleccionada, sense recalcular-los', () => {
     render(
       <TaskTimeline
         runs={[
-          makeRun('fifo-run', { id: 'fifo' }, fifoTasks),
-          makeRun('priority-run', { id: 'strict-priority' }, priorityTasks),
+          makeRun('fifo-run', { id: 'fifo' }, fifoTasks, fifoEvents),
+          makeRun(
+            'priority-run',
+            { id: 'strict-priority' },
+            priorityTasks,
+            priorityEvents,
+          ),
         ]}
         workerCount={1}
+        tasks={tasks}
       />,
     );
 

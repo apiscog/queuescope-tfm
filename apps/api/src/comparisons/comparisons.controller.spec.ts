@@ -48,6 +48,7 @@ interface ComparisonCreateRequest {
         policy: unknown;
         metrics: unknown;
         engineVersion: string;
+        events: unknown;
         status: string;
         startedAt: Date;
         completedAt: Date;
@@ -131,11 +132,23 @@ describe('Comparisons HTTP', () => {
     ).toEqual(['fifo', 'strict-priority']);
     expect(created.body.runs[0].metrics.waitingTime.maximum).toBe(6);
     expect(created.body.runs[1].metrics.waitingTime.maximum).toBe(4);
+    expect(created.body.runs[0].events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'dispatch',
+          taskId: 'task-a',
+          workerId: 'worker-1',
+        }),
+      ]),
+    );
 
     const savedInput = createComparison.mock
       .calls[0]?.[0] as ComparisonCreateRequest;
     expect(savedInput.data.scenarioSnapshot).toEqual(scenario);
     expect(savedInput.data.runs.create).toHaveLength(2);
+    expect(savedInput.data.runs.create[0]?.events).toEqual(
+      created.body.runs[0].events,
+    );
     expect(
       savedInput.data.runs.create.every((run) => run.status === 'completed'),
     ).toBe(true);

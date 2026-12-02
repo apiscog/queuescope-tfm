@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import type {
   ComparisonResultSchema,
   CreateComparisonInputSchema,
+  DispatchReasonSchema,
   GenerateScenarioInputSchema,
   IntegerRangeSchema,
   PolicyConfigurationSchema,
@@ -11,6 +12,7 @@ import type {
   RunInputSchema,
   RunMetricsSchema,
   RunResultSchema,
+  ReplayEventSchema,
   ScenarioSchema,
   ScenarioSourceSchema,
   StatisticalSummarySchema,
@@ -42,6 +44,8 @@ export type Scenario = z.infer<typeof ScenarioSchema>;
 export type RunInput = z.infer<typeof RunInputSchema>;
 export type CreateComparisonInput = z.infer<typeof CreateComparisonInputSchema>;
 export type TaskResult = z.infer<typeof TaskResultSchema>;
+export type DispatchReason = z.infer<typeof DispatchReasonSchema>;
+export type ReplayEvent = z.infer<typeof ReplayEventSchema>;
 export type StatisticalSummary = z.infer<typeof StatisticalSummarySchema>;
 export type PriorityMetrics = z.infer<typeof PriorityMetricsSchema>;
 export type RunMetrics = z.infer<typeof RunMetricsSchema>;

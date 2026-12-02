@@ -355,6 +355,7 @@ export function ComparisonPage() {
           <TaskTimeline
             runs={comparison.data.runs}
             workerCount={comparison.data.scenarioSnapshot.workers.count}
+            tasks={comparison.data.scenarioSnapshot.tasks}
           />
         </>
       )}

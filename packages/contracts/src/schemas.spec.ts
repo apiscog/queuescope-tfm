@@ -174,6 +174,24 @@ describe('RunResultSchema', () => {
 
     expect(RunResultSchema.parse(result)).toEqual(result);
   });
+
+  it('accepts old saved runs without an event trace', () => {
+    const result = readJsonFixture(
+      '../../../docs/examples/manual-fifo-result.json',
+    ) as Record<string, unknown>;
+    delete result.events;
+
+    expect(RunResultSchema.parse(result)).toEqual(result);
+  });
+
+  it('rejects an event trace whose sequence is out of order', () => {
+    const result = readJsonFixture(
+      '../../../docs/examples/manual-fifo-result.json',
+    ) as { events: Array<{ sequence: number }> };
+    result.events[1]!.sequence = result.events[0]!.sequence;
+
+    expect(RunResultSchema.safeParse(result).success).toBe(false);
+  });
 });
 
 describe('metric schemas', () => {
