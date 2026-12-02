@@ -1,6 +1,7 @@
 import {
   MAX_PRIORITY,
   PolicyConfigurationSchema,
+  type DispatchReason,
   type PolicyConfiguration,
   type TaskDefinition,
 } from '@queuescope/contracts';
@@ -10,6 +11,7 @@ import type {
   SchedulingContext,
   SchedulingPolicy,
 } from './scheduling-policy.js';
+import { selectionReason } from './selection-reason.js';
 
 type AgingPolicyConfiguration = Extract<
   PolicyConfiguration,
@@ -63,6 +65,20 @@ export class AgingPolicy implements SchedulingPolicy {
     }
 
     return selectedTask;
+  }
+
+  describeSelection(
+    readyTasks: readonly TaskDefinition[],
+    selected: TaskDefinition,
+    context: SchedulingContext,
+  ): DispatchReason {
+    return selectionReason('priority-aging', readyTasks, selected, (task) =>
+      calculateEffectivePriority(
+        task,
+        context.currentTime,
+        this.configuration.agingInterval,
+      ),
+    );
   }
 
   private compareTasks(

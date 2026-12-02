@@ -58,6 +58,7 @@ model Run {
   startedAt     DateTime        @db.Timestamptz(3)
   completedAt   DateTime        @db.Timestamptz(3)
   metrics       Json
+  events        Json?
   comparison    Comparison      @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
   taskResults   RunTaskResult[]
 

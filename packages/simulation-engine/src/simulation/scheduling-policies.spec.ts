@@ -67,6 +67,69 @@ function executionOrder(results: readonly TaskResult[]): readonly string[] {
 }
 
 describe('interchangeable scheduling policies', () => {
+  it('records dispatch decisions and the engine order at equal ticks', () => {
+    const scenario = createScenario();
+    const strict = runSimulation({
+      runId: 'strict-events',
+      scenario,
+      policy: { id: 'strict-priority' },
+      engineVersion: 'test',
+    });
+    const aging = runSimulation({
+      runId: 'aging-events',
+      scenario,
+      policy: { id: 'priority-aging', agingInterval: 2 },
+      engineVersion: 'test',
+    });
+    const strictAtTen = strict.events?.filter((event) => event.time === 10);
+    const agingAtTen = aging.events?.filter((event) => event.time === 10);
+
+    expect(strictAtTen?.map((event) => event.kind)).toEqual([
+      'completion',
+      'dispatch',
+    ]);
+    expect(strictAtTen?.[1]).toMatchObject({
+      taskId: 'task-recent-high',
+      workerId: 'worker-1',
+      candidateTaskIds: ['task-old-low', 'task-recent-high'],
+      reason: { basis: 'strict-priority', selectionValue: 3 },
+    });
+    expect(agingAtTen?.[1]).toMatchObject({
+      taskId: 'task-old-low',
+      reason: { basis: 'priority-aging', selectionValue: 6 },
+    });
+  });
+  it('records simultaneous dispatches in worker order', () => {
+    const scenario = {
+      ...createScenario(),
+      workers: { count: 2 },
+      tasks: [
+        createTask('task-a', 0, 0, 3, 1),
+        createTask('task-b', 1, 0, 2, 5),
+      ],
+    };
+    const run = runSimulation({
+      runId: 'two-workers',
+      scenario,
+      policy: { id: 'fifo' },
+      engineVersion: 'test',
+    });
+    expect(
+      run.events
+        ?.filter((event) => event.time === 0)
+        .map((event) => `${event.kind}:${event.taskId}`),
+    ).toEqual([
+      'arrival:task-a',
+      'arrival:task-b',
+      'dispatch:task-a',
+      'dispatch:task-b',
+    ]);
+    expect(
+      run.events
+        ?.filter((event) => event.kind === 'dispatch')
+        .map((event) => event.workerId),
+    ).toEqual(['worker-1', 'worker-2']);
+  });
   it('strict priority lets an urgent pending task overtake a lower priority task', () => {
     const results = runPolicy(createScenario(), { id: 'strict-priority' });
 

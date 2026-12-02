@@ -27,7 +27,7 @@ import { calculateRunMetrics } from './metrics/run-metrics.js';
 import { createSchedulingPolicy } from './policies/policy-factory.js';
 import { SimulationEngine } from './simulation/simulation-engine.js';
 
-export const SIMULATION_ENGINE_VERSION = '0.3.0';
+export const SIMULATION_ENGINE_VERSION = '0.4.0';
 
 export function runSimulation(input: RunInput): RunResult {
   const validatedInput = RunInputSchema.parse(input);

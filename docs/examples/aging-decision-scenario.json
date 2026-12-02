@@ -1,0 +1,38 @@
+{
+  "id": "scenario-aging-decision-001",
+  "name": "Decisió amb envelliment verificable",
+  "timeUnit": "tick",
+  "workers": {
+    "count": 1
+  },
+  "tasks": [
+    {
+      "id": "task-blocker",
+      "sequence": 0,
+      "type": "llarga",
+      "arrivalTime": 0,
+      "serviceDuration": 10,
+      "initialPriority": 9
+    },
+    {
+      "id": "task-old-low",
+      "sequence": 1,
+      "type": "estàndard",
+      "arrivalTime": 0,
+      "serviceDuration": 2,
+      "initialPriority": 1
+    },
+    {
+      "id": "task-recent-high",
+      "sequence": 2,
+      "type": "urgent",
+      "arrivalTime": 9,
+      "serviceDuration": 1,
+      "initialPriority": 3
+    }
+  ],
+  "source": {
+    "kind": "manual"
+  },
+  "createdAt": "2026-12-02T08:00:00.000Z"
+}

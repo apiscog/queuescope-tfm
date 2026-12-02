@@ -216,6 +216,34 @@ export const TaskResultSchema = z
     });
   });
 
+export const DispatchReasonSchema = z.strictObject({
+  basis: z.enum(['only-ready', 'fifo', 'strict-priority', 'priority-aging']),
+  tieBreak: z.enum(['arrival', 'sequence', 'identifier']).nullable(),
+  selectionValue: z.number().int().nonnegative().safe().nullable(),
+});
+
+const ReplayEventBase = {
+  sequence: z.number().int().nonnegative().safe(),
+  time: VirtualTimeSchema,
+  taskId: IdentifierSchema,
+};
+
+export const ReplayEventSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ ...ReplayEventBase, kind: z.literal('arrival') }),
+  z.strictObject({
+    ...ReplayEventBase,
+    kind: z.literal('completion'),
+    workerId: IdentifierSchema,
+  }),
+  z.strictObject({
+    ...ReplayEventBase,
+    kind: z.literal('dispatch'),
+    workerId: IdentifierSchema,
+    candidateTaskIds: z.array(IdentifierSchema).min(1),
+    reason: DispatchReasonSchema,
+  }),
+]);
+
 const NullableMetricValueSchema = z.number().finite().nonnegative().nullable();
 
 export const StatisticalSummarySchema = z
@@ -304,6 +332,7 @@ export const RunResultSchema = z
     policy: PolicyConfigurationSchema,
     engineVersion: z.string().trim().min(1).max(50),
     taskResults: z.array(TaskResultSchema),
+    events: z.array(ReplayEventSchema).optional(),
     metrics: RunMetricsSchema,
   })
   .superRefine((run, context) => {
@@ -314,6 +343,18 @@ export const RunResultSchema = z
         path: ['metrics', 'completedTaskCount'],
       });
     }
+    run.events?.forEach((event, index) => {
+      if (
+        event.sequence !== index ||
+        (index > 0 && event.time < (run.events?.[index - 1]?.time ?? 0))
+      ) {
+        context.addIssue({
+          code: 'custom',
+          message: 'Replay events must follow engine sequence and time',
+          path: ['events', index],
+        });
+      }
+    });
   });
 
 export const ComparisonResultSchema = z

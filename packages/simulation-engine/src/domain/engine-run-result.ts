@@ -1,4 +1,8 @@
-import type { PolicyConfiguration, TaskResult } from '@queuescope/contracts';
+import type {
+  PolicyConfiguration,
+  ReplayEvent,
+  TaskResult,
+} from '@queuescope/contracts';
 
 export interface EngineRunResult {
   readonly runId: string;
@@ -6,4 +10,5 @@ export interface EngineRunResult {
   readonly policy: PolicyConfiguration;
   readonly engineVersion: string;
   readonly taskResults: readonly TaskResult[];
+  readonly events: readonly ReplayEvent[];
 }

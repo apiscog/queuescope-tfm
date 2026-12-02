@@ -38,6 +38,7 @@ function toComparison(record: ComparisonWithRuns): ComparisonResult {
         policy: run.policy,
         engineVersion: run.engineVersion,
         metrics: run.metrics,
+        ...(run.events === null ? {} : { events: run.events }),
         taskResults: run.taskResults
           .toSorted((left, right) => left.sequence - right.sequence)
           .map((task) => ({
@@ -105,6 +106,7 @@ export class ComparisonsService {
             startedAt,
             completedAt,
             metrics: result.metrics as Prisma.InputJsonValue,
+            events: result.events as Prisma.InputJsonValue,
             taskResults: {
               create: result.taskResults.map((task, taskSequence) => ({
                 taskId: task.taskId,

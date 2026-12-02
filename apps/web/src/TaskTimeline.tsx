@@ -9,11 +9,15 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import type { RunResult, TaskResult } from '@queuescope/contracts';
+import type {
+  RunResult,
+  TaskDefinition,
+  TaskResult,
+} from '@queuescope/contracts';
 import { useState } from 'react';
 
 import { policyColors, policyName } from './comparison-presentation';
-import { TaskReplay } from './TaskReplay';
+import { DecisionScene } from './DecisionScene';
 import { colors } from './theme';
 
 function percent(value: number, start: number, span: number): string {
@@ -115,9 +119,11 @@ function TimelineTask({
 export function TaskTimeline({
   runs,
   workerCount,
+  tasks,
 }: {
   runs: RunResult[];
   workerCount: number;
+  tasks: TaskDefinition[];
 }) {
   const [selectedRunId, setSelectedRunId] = useState(runs[0]?.runId ?? '');
   const run =
@@ -209,12 +215,23 @@ export function TaskTimeline({
           </Alert>
         ) : (
           <>
-            <TaskReplay
-              key={run.runId}
-              taskResults={results}
-              workerIds={workerIds}
-              color={policyColors[run.policy.id]}
-            />
+            {run.events ? (
+              <DecisionScene
+                key={run.runId}
+                events={run.events}
+                tasks={tasks}
+                results={results}
+                workerIds={workerIds}
+                accent={policyColors[run.policy.id]}
+              />
+            ) : (
+              <Alert severity="info">
+                Aquesta comparació es va crear abans que el motor desés els
+                esdeveniments. Executa una comparació nova per veure els
+                despatxos pas a pas. La línia temporal següent continua
+                disponible.
+              </Alert>
+            )}
             <Stack
               direction="row"
               spacing={2}

@@ -172,3 +172,36 @@ recorregut es veu bé amb el navegador estret. Les accions utilitzen controls
 semàntics de Material UI i la prova web obre el selector de polítiques amb la
 tecla de cursor avall. La comprovació manual completa amb teclat es pot repetir
 durant l'assaig de la demostració.
+
+## Refinament posterior: laboratori de decisions
+
+La reproducció ara segueix la traça ordenada que desa el motor per a cada
+execució nova. Un pas aplica exactament una arribada, una finalització o un
+despatx, encara que diversos esdeveniments comparteixin tick. La vista manté
+quatre zones estables: entrada, cua, workers i tasques acabades. Les tasques
+conserven l'identificador quan canvien de zona. La cua presenta l'ordre
+d'arribada i manté visible la propera tasca seleccionada encara que sigui fora
+de les primeres posicions. La resta es resumeix amb un comptador.
+
+El despatx mostra el worker i el motiu registrat per la política. Quan hi ha
+empat, explica el criteri que l'ha resolt. El progrés del worker deriva dels
+instants de servei de la tasca i del tick de l'esdeveniment visible. Per això
+només canvia quan s'avança a un altre esdeveniment real. El moviment de les
+fitxes utilitza l'API d'animació del navegador, sense una dependència visual
+nova. La velocitat de presentació és independent dels ticks i no recalcula la
+simulació.
+
+Els botons permeten reproduir, pausar, avançar un sol esdeveniment i reiniciar
+la vista. Amb moviment reduït, els canvis són immediats i els passos manuals
+continuen disponibles. Les comparacions antigues, que no tenen traça, conserven
+la línia temporal estàtica i mostren una explicació. Cal crear una comparació
+nova després de la migració per provar el laboratori de decisions.
+
+Per contrastar polítiques, `docs/examples/comparison-scenario.json` mostra que
+FIFO despatxa `task-b` al tick 4 i prioritat estricta despatxa `task-c`. El
+fitxer `docs/examples/aging-decision-scenario.json` prepara una altra decisió
+al tick 10: FIFO tria `task-old-low` per antiguitat, prioritat estricta tria
+`task-recent-high` per prioritat inicial i l'envelliment amb interval 2 torna
+a triar `task-old-low` perquè la seva prioritat efectiva arriba a 6. En
+ambdós casos, el text del despatx i el worker han de coincidir amb la traça de
+la comparació desada.
