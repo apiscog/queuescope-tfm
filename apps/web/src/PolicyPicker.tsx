@@ -7,6 +7,7 @@ import {
   Checkbox,
   FormControlLabel,
   FormGroup,
+  Link,
   Stack,
   TextField,
   Typography,
@@ -18,7 +19,7 @@ import {
 } from '@queuescope/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link as RouterLink, useNavigate } from 'react-router';
 
 import { createComparison } from './api';
 import { DelayedApiHint } from './DelayedApiHint';
@@ -34,21 +35,23 @@ const policyOptions: Array<{
   {
     id: 'fifo',
     title: 'FIFO',
-    description: 'Primer en arribar, primer en executar',
+    description:
+      'Atén primer qui ha arribat abans, encara que tingui menys prioritat.',
     color: colors.fifo,
     index: '01',
   },
   {
     id: 'strict-priority',
     title: 'Prioritat estricta',
-    description: 'Primer la prioritat més alta',
+    description:
+      'Entre les tasques que esperen, tria el número de prioritat més alt.',
     color: colors.priority,
     index: '02',
   },
   {
     id: 'priority-aging',
     title: 'Prioritat amb envelliment',
-    description: 'La prioritat puja durant l’espera',
+    description: 'La prioritat efectiva augmenta mentre una tasca espera.',
     color: colors.aging,
     index: '03',
   },
@@ -125,6 +128,9 @@ export function PolicyPicker({ scenarioId }: { scenarioId: string }) {
               Selecciona almenys dues opcions. Cada política rebrà exactament la
               mateixa càrrega de tasques i workers.
             </Typography>
+            <Link component={RouterLink} to="/ajuda#politica" underline="hover">
+              Com decideix cada política?
+            </Link>
           </Box>
           <FormGroup
             sx={{

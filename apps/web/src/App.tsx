@@ -35,6 +35,7 @@ import {
 
 import { getScenario, listScenarios } from './api';
 import { DelayedApiHint } from './DelayedApiHint';
+import { GuidedExampleButton } from './GuidedExampleButton';
 import { QueueIllustration } from './QueueIllustration';
 import { QueueMark } from './QueueMark';
 import { colors, theme } from './theme';
@@ -49,6 +50,9 @@ const ScenarioForm = lazy(() =>
 );
 const PolicyPicker = lazy(() =>
   import('./PolicyPicker').then((module) => ({ default: module.PolicyPicker })),
+);
+const HelpPage = lazy(() =>
+  import('./HelpPage').then((module) => ({ default: module.HelpPage })),
 );
 
 function QueryFeedback({ error, retry }: { error: Error; retry: () => void }) {
@@ -144,9 +148,29 @@ function ScenarioList() {
           <Typography sx={{ color: colors.muted, fontSize: 13 }}>
             Simulació reproduïble · Temps virtual · Resultats comparables
           </Typography>
+          <GuidedExampleButton />
         </Stack>
         <QueueIllustration />
       </Box>
+      <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+        <Stack spacing={1}>
+          <Typography component="h2" variant="h5">
+            Com funciona?
+          </Typography>
+          <Typography color="text.secondary">
+            Prepares tasques i workers, tries dues regles de selecció, executes
+            la mateixa càrrega amb cadascuna i compares quant han esperat les
+            tasques.
+          </Typography>
+          <Link
+            component={RouterLink}
+            to="/ajuda"
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            Veure la guia i el glossari →
+          </Link>
+        </Stack>
+      </Paper>
       <Box id="escenaris" sx={{ scrollMarginTop: 100 }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
@@ -352,6 +376,18 @@ function SiteHeader() {
           >
             <Button
               component={RouterLink}
+              to="/ajuda"
+              aria-current={location.pathname === '/ajuda' ? 'page' : undefined}
+              color="inherit"
+              sx={{
+                color:
+                  location.pathname === '/ajuda' ? colors.green : colors.ink,
+              }}
+            >
+              Ajuda
+            </Button>
+            <Button
+              component={RouterLink}
               to="/"
               aria-current={location.pathname === '/' ? 'page' : undefined}
               color="inherit"
@@ -515,6 +551,14 @@ export function App() {
         >
           <Routes>
             <Route path="/" element={<ScenarioList />} />
+            <Route
+              path="/ajuda"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <HelpPage />
+                </Suspense>
+              }
+            />
             <Route
               path="/scenarios/new"
               element={

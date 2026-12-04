@@ -4,6 +4,8 @@ QueueScope és una plataforma web per definir càrregues sintètiques de tasques
 
 El projecte és un monorepositori amb una API REST basada en NestJS, una aplicació web React i dos paquets TypeScript independents per al motor de simulació i els contractes compartits. El nucli pot generar càrregues reproduïbles, executar FIFO, prioritat estricta o prioritat amb envelliment i calcular mètriques agregades. Les fases 5 i 6 completen el primer recorregut local des de la creació d'un escenari fins a la comparació persistida de les tres polítiques a la interfície web.
 
+La ruta `/ajuda` explica el recorregut, les polítiques i les mètriques amb llenguatge planer. Des de l'inici es pot crear un exemple guiat de tres tasques i un worker. A la seva fitxa, compara FIFO amb prioritat estricta per observar un ordre de despatx diferent. L'exemple queda desat com un escenari manual i no modifica les regles del motor.
+
 ## Requisits
 
 - Node.js 24 LTS
