@@ -1,0 +1,213 @@
+.lab-hero {
+  position: relative;
+  min-height: 690px;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  background: radial-gradient(
+    circle at 75% 33%,
+    #315c46 0,
+    #153a2c 46%,
+    #0c241b 100%
+  );
+  box-shadow: 0 34px 70px rgba(20, 52, 36, 0.18);
+  color: #f7f8ef;
+}
+
+.lab-hero__scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lab-hero__art {
+  position: absolute;
+  width: min(90%, 1020px);
+  height: auto;
+  right: 0;
+  top: 5%;
+  filter: drop-shadow(0 22px 24px rgba(0, 12, 4, 0.38));
+}
+.lab-hero__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(7, 27, 20, 0.96) 0%,
+      rgba(7, 27, 20, 0.93) 30%,
+      rgba(7, 27, 20, 0.5) 52%,
+      transparent 78%
+    ),
+    linear-gradient(0deg, rgba(6, 24, 18, 0.86), transparent 35%);
+  pointer-events: none;
+}
+.lab-hero__content {
+  position: relative;
+  z-index: 1;
+  width: min(51%, 575px);
+  padding: 52px 0 170px 6%;
+}
+.lab-hero__eyebrow {
+  color: #b8e3c2;
+  font-weight: 800 !important;
+  letter-spacing: 0.16em !important;
+}
+.lab-hero__title {
+  color: #fff;
+  font-size: clamp(2.6rem, 5vw, 4.65rem) !important;
+}
+.lab-hero__title span {
+  display: block;
+  color: #a6e4b7;
+}
+.lab-hero__summary {
+  color: #e0eee2;
+  font-size: 1.08rem !important;
+  line-height: 1.6 !important;
+  max-width: 470px;
+}
+.lab-hero__actions {
+  align-items: flex-start;
+}
+.lab-hero__secondary {
+  border-color: #b2d8bb !important;
+  color: #fff !important;
+  background: rgba(15, 50, 34, 0.55) !important;
+}
+.lab-hero__secondary:hover {
+  background: rgba(61, 110, 75, 0.7) !important;
+}
+.lab-hero__controls {
+  position: absolute;
+  z-index: 2;
+  left: 6%;
+  right: 6%;
+  bottom: 26px;
+  padding: 14px 18px;
+  border: 1px solid rgba(206, 244, 205, 0.32);
+  border-radius: 17px;
+  background: rgba(11, 38, 27, 0.88);
+  backdrop-filter: blur(14px);
+}
+.lab-hero__controls .MuiButton-outlined {
+  color: #e3f3e5;
+  border-color: #91b89a;
+}
+.lab-hero__controls .MuiButton-text {
+  color: #d3ecd8;
+}
+.lab-hero__control-label {
+  color: #c8dec9;
+  font-size: 0.68rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+  margin-right: 12px !important;
+}
+.lab-hero__readout {
+  color: #dfefe1;
+  font-size: 0.9rem !important;
+  padding-top: 9px;
+}
+.lab-hero__readout strong {
+  color: #b9efbd;
+}
+.lab-route {
+  transition:
+    stroke-width 400ms ease,
+    opacity 400ms ease,
+    fill 400ms ease;
+}
+.lab-station-light {
+  filter: drop-shadow(0 0 9px #b7f6bd);
+}
+.lab-parcel--selected {
+  filter: drop-shadow(0 0 10px rgba(212, 255, 195, 0.85));
+}
+.lab-parcel--dimmed {
+  opacity: 0.78;
+}
+
+@media (max-width: 900px) {
+  .lab-hero {
+    min-height: 805px;
+  }
+  .lab-hero__content {
+    width: auto;
+    max-width: 640px;
+    padding: 24px 7% 0;
+  }
+  .lab-hero__art {
+    width: 850px;
+    max-width: none;
+    right: -210px;
+    top: 320px;
+  }
+  .lab-hero__shade {
+    background: linear-gradient(
+      180deg,
+      rgba(7, 27, 20, 0.92) 0%,
+      rgba(7, 27, 20, 0.84) 29%,
+      transparent 51%,
+      rgba(6, 24, 18, 0.75) 100%
+    );
+  }
+  .lab-hero__controls {
+    left: 5%;
+    right: 5%;
+    bottom: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .lab-hero {
+    border-radius: 21px;
+    min-height: 900px;
+  }
+  .lab-hero__content {
+    padding: 24px 7% 0;
+  }
+  .lab-hero__title {
+    font-size: clamp(2.3rem, 10vw, 3.4rem) !important;
+  }
+  .lab-hero__summary {
+    font-size: 0.98rem !important;
+  }
+  .lab-hero__actions {
+    width: 100%;
+  }
+  .lab-hero__actions .MuiButton {
+    width: 100%;
+  }
+  .lab-hero__art {
+    width: 650px;
+    right: 50px;
+    top: 455px;
+  }
+  .lab-hero__controls {
+    padding: 12px;
+  }
+  .lab-hero__control-label {
+    width: 100%;
+  }
+  .lab-hero__controls .MuiButton {
+    font-size: 0.72rem;
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .lab-hero {
+    min-height: 950px;
+  }
+  .lab-hero__art {
+    width: 620px;
+    right: -35px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-route,
+  .lab-parcel {
+    transition: none !important;
+  }
+}
