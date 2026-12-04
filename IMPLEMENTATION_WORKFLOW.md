@@ -454,6 +454,25 @@ Criterios de salida:
 - No aparece ningún secreto en Git, Vercel ni el bundle servido al navegador.
 - El arranque en frío no se confunde con una métrica del motor.
 
+### Bloque complementario 9b. Experiencia guiada y glosario
+
+Objetivo: permitir que una persona sin conocimientos previos entienda qué ha configurado, qué decide cada política y cómo leer una comparación.
+
+Tareas:
+
+- Añadir una guía pública con preguntas frecuentes y definiciones de los términos que aparecen en la interfaz.
+- Explicar los campos del escenario y las políticas junto a los controles donde se usan.
+- Ofrecer un ejemplo pequeño que se pueda guardar y comparar con FIFO y prioridad estricta.
+- Explicar en resultados una espera individual mediante tiempos reales de la ejecución y definir las métricas principales.
+- Probar la navegación, el ejemplo y las explicaciones sin cambiar el motor ni la API.
+
+Criterios de salida:
+
+- Una persona puede acceder a la ayuda desde cualquier pantalla y completar el ejemplo desde el inicio.
+- El ejemplo presenta un orden de despacho diferente para FIFO y prioridad estricta.
+- Las explicaciones de resultados se derivan de datos persistidos y no atribuyen superioridad universal a ninguna política.
+- Formato, lint, tipos, pruebas y compilación pasan. El usuario verifica manualmente el recorrido antes de integrar la rama.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.

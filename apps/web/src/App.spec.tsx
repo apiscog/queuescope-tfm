@@ -164,6 +164,55 @@ describe('interfície d’escenaris', () => {
     expect(vi.mocked(getScenario)).toHaveBeenCalledWith('scenario-test');
   });
 
+  it('explica el recorregut i els conceptes sense carregar escenaris', async () => {
+    window.history.pushState({}, '', '/ajuda');
+    renderApp();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Entén què passa a la cua' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Preguntes freqüents' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Tasques per tick', { selector: 'dt' }),
+    ).toBeTruthy();
+    expect(vi.mocked(listScenarios)).not.toHaveBeenCalled();
+  });
+
+  it('crea un exemple on FIFO i prioritat estricta despatxen tasques diferents', async () => {
+    vi.mocked(listScenarios).mockResolvedValue([]);
+    vi.mocked(createScenario).mockImplementation(async (input) => input);
+    vi.mocked(getScenario).mockImplementation(
+      async () => vi.mocked(createScenario).mock.calls[0]![0],
+    );
+    renderApp();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Crea un exemple guiat' }),
+    );
+    await waitFor(() =>
+      expect(vi.mocked(createScenario)).toHaveBeenCalledOnce(),
+    );
+    const saved = vi.mocked(createScenario).mock.calls[0]![0];
+    expect(saved.workers.count).toBe(1);
+    expect(
+      saved.tasks.map((task) => [
+        task.id,
+        task.arrivalTime,
+        task.serviceDuration,
+        task.initialPriority,
+      ]),
+    ).toEqual([
+      ['T-01', 0, 4, 1],
+      ['T-02', 1, 3, 1],
+      ['T-03', 1, 1, 5],
+    ]);
+    expect(
+      await screen.findByRole('heading', { name: saved.name }),
+    ).toBeTruthy();
+  });
+
   it('permet tornar a carregar després d’un error', async () => {
     vi.mocked(listScenarios)
       .mockRejectedValueOnce(new Error('No es pot contactar amb l’API'))
@@ -248,6 +297,14 @@ describe('interfície d’escenaris', () => {
     expect(vi.mocked(getComparison)).toHaveBeenCalledWith('comparison-test');
     expect(
       screen.getByRole('table', { name: 'Comparació de mètriques' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Amb FIFO, totes les tasques han començat en el mateix tick en què han arribat: espera de 0 ticks.',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Consulta el glossari de mètriques →' }),
     ).toBeTruthy();
     expect(
       screen.getByRole('img', { name: "Temps d'espera per política" }),

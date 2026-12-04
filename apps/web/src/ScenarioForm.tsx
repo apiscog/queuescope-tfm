@@ -45,18 +45,73 @@ interface FormValues {
 const numericFields: Array<{
   name: Exclude<keyof FormValues, 'name' | 'taskTypes'>;
   label: string;
+  help: string;
   min: number;
   max: number;
 }> = [
-  { name: 'taskCount', label: 'Nombre de tasques', min: 1, max: 100 },
-  { name: 'workerCount', label: 'Nombre de workers', min: 1, max: 16 },
-  { name: 'seed', label: 'Llavor aleatòria', min: 0, max: 4_294_967_295 },
-  { name: 'arrivalMin', label: 'Arribada mínima (ticks)', min: 0, max: 1000 },
-  { name: 'arrivalMax', label: 'Arribada màxima (ticks)', min: 0, max: 1000 },
-  { name: 'durationMin', label: 'Durada mínima (ticks)', min: 1, max: 1000 },
-  { name: 'durationMax', label: 'Durada màxima (ticks)', min: 1, max: 1000 },
-  { name: 'priorityMin', label: 'Prioritat mínima', min: 0, max: 9 },
-  { name: 'priorityMax', label: 'Prioritat màxima', min: 0, max: 9 },
+  {
+    name: 'taskCount',
+    label: 'Nombre de tasques',
+    help: 'Quantes tasques arribaran a la cua.',
+    min: 1,
+    max: 100,
+  },
+  {
+    name: 'workerCount',
+    label: 'Nombre de workers',
+    help: 'Cada worker atén una tasca a la vegada.',
+    min: 1,
+    max: 16,
+  },
+  {
+    name: 'seed',
+    label: 'Llavor aleatòria',
+    help: 'Repeteix la mateixa càrrega si conserves la llavor i els rangs.',
+    min: 0,
+    max: 4_294_967_295,
+  },
+  {
+    name: 'arrivalMin',
+    label: 'Arribada mínima (ticks)',
+    help: 'Primer moment virtual en què pot arribar una tasca.',
+    min: 0,
+    max: 1000,
+  },
+  {
+    name: 'arrivalMax',
+    label: 'Arribada màxima (ticks)',
+    help: 'Últim moment virtual en què pot arribar una tasca.',
+    min: 0,
+    max: 1000,
+  },
+  {
+    name: 'durationMin',
+    label: 'Durada mínima (ticks)',
+    help: 'Temps mínim que una tasca ocuparà un worker.',
+    min: 1,
+    max: 1000,
+  },
+  {
+    name: 'durationMax',
+    label: 'Durada màxima (ticks)',
+    help: 'Temps màxim que una tasca ocuparà un worker.',
+    min: 1,
+    max: 1000,
+  },
+  {
+    name: 'priorityMin',
+    label: 'Prioritat mínima',
+    help: 'El 0 és el valor més baix.',
+    min: 0,
+    max: 9,
+  },
+  {
+    name: 'priorityMax',
+    label: 'Prioritat màxima',
+    help: 'El 9 és el valor més alt.',
+    min: 0,
+    max: 9,
+  },
 ];
 
 export function ScenarioForm() {
@@ -176,7 +231,7 @@ export function ScenarioForm() {
           {...registered}
           inputRef={registered.ref}
           error={Boolean(errors[field.name])}
-          helperText={errors[field.name]?.message}
+          helperText={errors[field.name]?.message ?? field.help}
           slotProps={{
             htmlInput: { min: field.min, max: field.max, step: 1 },
           }}
@@ -205,6 +260,9 @@ export function ScenarioForm() {
           Defineix una càrrega reproduïble, revisa les tasques i desa-la quan
           estiguis conforme.
         </Typography>
+        <Link component={RouterLink} to="/ajuda#escenari" underline="hover">
+          Què és un escenari?
+        </Link>
       </Box>
       <Box
         sx={{
@@ -242,7 +300,10 @@ export function ScenarioForm() {
               {...nameField}
               inputRef={nameField.ref}
               error={Boolean(errors.name)}
-              helperText={errors.name?.message}
+              helperText={
+                errors.name?.message ??
+                'Un nom per reconèixer aquesta càrrega després.'
+              }
               fullWidth
             />
             <TextField
@@ -250,7 +311,10 @@ export function ScenarioForm() {
               {...typesField}
               inputRef={typesField.ref}
               error={Boolean(errors.taskTypes)}
-              helperText={errors.taskTypes?.message}
+              helperText={
+                errors.taskTypes?.message ??
+                'Etiquetes de les tasques, com ara correu o informe.'
+              }
               fullWidth
             />
             <Box>

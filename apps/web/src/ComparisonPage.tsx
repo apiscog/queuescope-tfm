@@ -61,6 +61,16 @@ function p95Insight(runs: RunResult[]): string | null {
   return `En aquest escenari, el P95 d'espera va de ${formatValue(first.value)} ticks (${lowestNames}) a ${formatValue(last.value)} ticks (${highestNames}).`;
 }
 
+function waitingExample(runs: RunResult[]): string | null {
+  const run = runs[0];
+  if (!run) return null;
+  const task = run.taskResults.find((result) => result.waitingTime > 0);
+  if (!task) {
+    return `Amb ${policyName(run.policy)}, totes les tasques han començat en el mateix tick en què han arribat: espera de 0 ticks.`;
+  }
+  return `Amb ${policyName(run.policy)}, ${task.taskId} arriba al tick ${task.arrivalTime} i comença al tick ${task.serviceStartTime}. Ha esperat ${task.waitingTime} ticks (${task.serviceStartTime} − ${task.arrivalTime}).`;
+}
+
 function PolicyLabel({ run }: { run: RunResult }) {
   return (
     <Stack
@@ -254,6 +264,30 @@ export function ComparisonPage() {
               </TableBody>
             </Table>
           </TableContainer>
+          <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
+            <Stack spacing={1.5}>
+              <Typography component="h3" variant="h6">
+                Com es llegeix aquesta taula?
+              </Typography>
+              <Typography>{waitingExample(comparison.data.runs)}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                La mitjana resumeix totes les esperes. La mediana és el valor
+                central. El P95 deixa almenys el 95 % de les esperes iguals o
+                per sota, i amb molt poques tasques pot coincidir amb el màxim.
+                «Tasques per tick» indica quantes acaben per unitat de temps
+                virtual. «Utilització» és el percentatge de temps disponible que
+                els workers estan ocupats.
+              </Typography>
+              <Link
+                component={RouterLink}
+                to="/ajuda#espera"
+                underline="hover"
+                sx={{ alignSelf: 'flex-start' }}
+              >
+                Consulta el glossari de mètriques →
+              </Link>
+            </Stack>
+          </Paper>
           {insight && (
             <Paper
               variant="outlined"
