@@ -1,8 +1,8 @@
 import { Box, Stack, Typography } from '@mui/material';
 
-type QueueMarkProps = { compact?: boolean };
+type QueueMarkProps = { compact?: boolean; light?: boolean };
 
-export function QueueMark({ compact = false }: QueueMarkProps) {
+export function QueueMark({ compact = false, light = false }: QueueMarkProps) {
   return (
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
       <Box
@@ -12,7 +12,7 @@ export function QueueMark({ compact = false }: QueueMarkProps) {
         height="34"
         role="img"
         aria-label="Tres caixes en cua davant d'un punt de servei"
-        sx={{ flexShrink: 0 }}
+        sx={{ flexShrink: 0, color: light ? '#F7F8EF' : 'inherit' }}
       >
         <path
           d="M1 35.5H51"
@@ -54,7 +54,7 @@ export function QueueMark({ compact = false }: QueueMarkProps) {
           strokeWidth="1.7"
         />
         <path d="M33 15h14M40 9v6" stroke="currentColor" strokeWidth="1.4" />
-        <circle cx="49" cy="4" r="2.5" fill="#245C46" />
+        <circle cx="49" cy="4" r="2.5" fill={light ? '#B9EFC2' : '#245C46'} />
       </Box>
       {!compact && (
         <Typography
@@ -64,6 +64,7 @@ export function QueueMark({ compact = false }: QueueMarkProps) {
             fontSize: '1.2rem',
             letterSpacing: '-0.055em',
             whiteSpace: 'nowrap',
+            color: light ? '#F7F8EF' : 'inherit',
           }}
         >
           QueueScope

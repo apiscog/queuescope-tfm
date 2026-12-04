@@ -36,7 +36,7 @@ import {
 import { getScenario, listScenarios } from './api';
 import { DelayedApiHint } from './DelayedApiHint';
 import { GuidedExampleButton } from './GuidedExampleButton';
-import { QueueIllustration } from './QueueIllustration';
+import { LaboratoryHero } from './LaboratoryHero';
 import { QueueMark } from './QueueMark';
 import { colors, theme } from './theme';
 
@@ -90,68 +90,7 @@ function ScenarioList() {
 
   return (
     <Stack spacing={{ xs: 6, md: 8 }}>
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: {
-            xs: '1fr',
-            md: 'minmax(0, 0.9fr) minmax(0, 1.1fr)',
-          },
-          gap: { xs: 4, md: 6 },
-          alignItems: 'center',
-        }}
-      >
-        <Stack spacing={3} sx={{ py: { xs: 1, md: 5 } }}>
-          <Typography
-            variant="overline"
-            sx={{
-              color: colors.green,
-              fontWeight: 800,
-              letterSpacing: '0.17em',
-            }}
-          >
-            LABORATORI DE PLANIFICACIÓ
-          </Typography>
-          <Typography component="h1" variant="h1">
-            Cada tasca té el seu torn.
-            <Box
-              component="span"
-              sx={{ color: colors.green, display: 'block' }}
-            >
-              Tu tries l'ordre.
-            </Box>
-          </Typography>
-          <Typography
-            color="text.secondary"
-            sx={{ fontSize: '1.125rem', maxWidth: 540, lineHeight: 1.65 }}
-          >
-            Crea una càrrega sintètica, compara polítiques de cua i descobreix
-            com canvia l'espera de cada tasca.
-          </Typography>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1.5}
-            sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}
-          >
-            <Button
-              component={RouterLink}
-              to="/scenarios/new"
-              variant="contained"
-              size="large"
-            >
-              Crea un escenari →
-            </Button>
-            <Button component="a" href="#escenaris" variant="text" size="large">
-              Explora els escenaris
-            </Button>
-          </Stack>
-          <Typography sx={{ color: colors.muted, fontSize: 13 }}>
-            Simulació reproduïble · Temps virtual · Resultats comparables
-          </Typography>
-          <GuidedExampleButton />
-        </Stack>
-        <QueueIllustration />
-      </Box>
+      <LaboratoryHero header={<SiteHeader embedded />} />
       <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 } }}>
         <Stack spacing={1}>
           <Typography component="h2" variant="h5">
@@ -169,6 +108,7 @@ function ScenarioList() {
           >
             Veure la guia i el glossari →
           </Link>
+          <GuidedExampleButton />
         </Stack>
       </Paper>
       <Box id="escenaris" sx={{ scrollMarginTop: 100 }}>
@@ -332,38 +272,48 @@ function ScenarioList() {
   );
 }
 
-function SiteHeader() {
+function SiteHeader({ embedded = false }: { embedded?: boolean }) {
   const location = useLocation();
+  if (!embedded && location.pathname === '/') return null;
   const isNew = location.pathname === '/scenarios/new';
   return (
     <AppBar
-      position="sticky"
+      position={embedded ? 'static' : 'sticky'}
       elevation={0}
       color="transparent"
       sx={{
-        bgcolor: 'rgba(245,244,237,0.95)',
-        borderBottom: `1px solid ${colors.line}`,
-        backdropFilter: 'blur(12px)',
+        bgcolor: embedded ? 'transparent' : 'rgba(245,244,237,0.95)',
+        borderBottom: embedded ? 'none' : `1px solid ${colors.line}`,
+        backdropFilter: embedded ? 'none' : 'blur(12px)',
+        boxShadow: 'none',
+        zIndex: 3,
       }}
     >
       <Container maxWidth="lg">
-        <Toolbar disableGutters sx={{ minHeight: { xs: 70, sm: 78 }, gap: 2 }}>
+        <Toolbar
+          disableGutters
+          sx={{
+            minHeight: { xs: 70, sm: 78 },
+            gap: 2,
+            px: embedded ? '6%' : 0,
+          }}
+        >
           <Box
             component={RouterLink}
             to="/"
             aria-label="QueueScope, torna a l'inici"
             sx={{
-              color: colors.ink,
+              color: embedded ? '#F7F8EF' : colors.ink,
               textDecoration: 'none',
               display: 'inline-flex',
               alignItems: 'center',
             }}
           >
             <Box sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
-              <QueueMark compact />
+              <QueueMark compact light={embedded} />
             </Box>
             <Box sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
-              <QueueMark />
+              <QueueMark light={embedded} />
             </Box>
           </Box>
           <Box sx={{ flexGrow: 1 }} />
@@ -380,8 +330,11 @@ function SiteHeader() {
               aria-current={location.pathname === '/ajuda' ? 'page' : undefined}
               color="inherit"
               sx={{
-                color:
-                  location.pathname === '/ajuda' ? colors.green : colors.ink,
+                color: embedded
+                  ? '#F7F8EF'
+                  : location.pathname === '/ajuda'
+                    ? colors.green
+                    : colors.ink,
               }}
             >
               Ajuda
@@ -393,7 +346,11 @@ function SiteHeader() {
               color="inherit"
               sx={{
                 display: { xs: 'none', sm: 'inline-flex' },
-                color: location.pathname === '/' ? colors.green : colors.ink,
+                color: embedded
+                  ? '#B9EFC2'
+                  : location.pathname === '/'
+                    ? colors.green
+                    : colors.ink,
               }}
             >
               Escenaris

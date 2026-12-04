@@ -144,6 +144,48 @@ describe('interfície d’escenaris', () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('mostra una decisió estàtica amb moviment reduït i canvia el paquet en triar la política', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.mocked(listScenarios).mockResolvedValue([]);
+    renderApp();
+
+    expect(
+      await screen.findByRole('img', {
+        name: /T3 surt primer de la cua amb FIFO/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/T3 surt primer. T3 ha arribat abans/),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Pausa la demostració' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Prioritat estricta' }));
+    expect(
+      screen.getByRole('img', {
+        name: /T4 surt primer de la cua amb prioritat estricta/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(/T4 surt primer. T4 té la prioritat inicial més alta/),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('link', { name: 'Crea un escenari →' })
+        .getAttribute('href'),
+    ).toBe('/scenarios/new');
+    expect(
+      screen
+        .getByRole('link', { name: 'Explora els escenaris' })
+        .getAttribute('href'),
+    ).toBe('#escenaris');
   });
 
   it('llista un escenari i mostra les seves tasques en obrir-lo', async () => {

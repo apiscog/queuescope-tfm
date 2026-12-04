@@ -473,6 +473,26 @@ Criterios de salida:
 - Las explicaciones de resultados se derivan de datos persistidos y no atribuyen superioridad universal a ninguna política.
 - Formato, lint, tipos, pruebas y compilación pasan. El usuario verifica manualmente el recorrido antes de integrar la rama.
 
+### Bloque complementario 9c. Portada como demostración visual
+
+Objetivo: hacer comprensible el recorrido de una tarea desde la primera pantalla sin perder el acceso a la creación y a los escenarios guardados.
+
+Tareas:
+
+- Integrar un hero propio con una instalación de entrada, cola, despacho, workers y salida.
+- Mostrar una carga fija coherente con el motor y comparar visualmente FIFO con prioridad estricta.
+- Mantener titular y acciones como HTML accesible, con pausa, reinicio y alternativa para movimiento reducido.
+- Revisar encuadres de escritorio y móvil, navegación, compilación y pruebas.
+- Documentar qué representa la escena y qué no es una medición de rendimiento.
+
+Criterios de salida:
+
+- El usuario identifica la cola, la tarea elegida y el worker de destino en ambos tamaños.
+- Las decisiones de la demostración coinciden con la ejecución del motor para la carga documentada.
+- La escena se puede pausar y ofrece una lectura estática útil.
+- El acceso a los escenarios guardados y las acciones principales funciona.
+- Formato, lint, tipos, pruebas y compilación pasan. El usuario revisa manualmente la portada antes de integrar la rama.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.

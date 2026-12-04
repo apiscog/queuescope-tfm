@@ -6,6 +6,8 @@ El projecte és un monorepositori amb una API REST basada en NestJS, una aplicac
 
 La ruta `/ajuda` explica el recorregut, les polítiques i les mètriques amb llenguatge planer. Des de l'inici es pot crear un exemple guiat de tres tasques i un worker. A la seva fitxa, compara FIFO amb prioritat estricta per observar un ordre de despatx diferent. L'exemple queda desat com un escenari manual i no modifica les regles del motor.
 
+La portada inclou una demostració visual de la cua, el despatx i dos workers. El selector FIFO / prioritat estricta mostra quin paquet sortiria primer amb la mateixa càrrega. La reproducció es pot pausar o reiniciar i disposa d'una vista estàtica per a moviment reduït. `docs/architecture/home-laboratory.md` descriu les dades il·lustratives i com verificar-les.
+
 ## Requisits
 
 - Node.js 24 LTS
