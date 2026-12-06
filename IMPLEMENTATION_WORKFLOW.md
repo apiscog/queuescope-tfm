@@ -514,6 +514,25 @@ Criteris de sortida:
 - Les comparacions antigues conserven la línia temporal i expliquen la manca de traça.
 - Format, lint, tipus, proves i compilació passen. L'usuari revisa la pantalla abans d'integrar la branca.
 
+### Bloc complementari 9e. Diorama del reproductor de resultats
+
+Objectiu: fer visible la decisió de despatx en una instal·lació contínua sense alterar la traça desada.
+
+Tasques:
+
+- Recuperar els materials i la perspectiva suggerida de la portada amb cinta, caixes, desviador i estacions.
+- Mantenir els identificadors i estats com a HTML llegible sobre una maqueta 2.5D amb CSS.
+- Moure cada caixa segons l'esdeveniment guardat i cancel·lar o pausar transicions pendents quan es controla el replay.
+- Mantenir el motiu registrat, el cursor temporal, el resum de cues llargues i els controls accessibles.
+- Revisar escriptori, mòbil, moviment reduït i les diferències de política amb una càrrega sintètica.
+
+Criteris de sortida:
+
+- L'escena fa recognoscible el trajecte de la cua al worker sense duplicar tasques.
+- El worker de destinació mostra l'ID, l'estat i el progrés derivat del temps virtual.
+- La línia temporal segueix el mateix esdeveniment i les mètriques persistides no canvien.
+- Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el diorama.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.
