@@ -18,7 +18,7 @@ import { useState } from 'react';
 
 import { policyColors, policyName } from './comparison-presentation';
 import { DecisionScene } from './DecisionScene';
-import { colors } from './theme';
+import { colors } from '../../theme';
 
 function percent(value: number, start: number, span: number): string {
   return `${((value - start) / span) * 100}%`;

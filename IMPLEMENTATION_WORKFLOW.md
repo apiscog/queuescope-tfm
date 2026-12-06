@@ -533,6 +533,24 @@ Criteris de sortida:
 - La línia temporal segueix el mateix esdeveniment i les mètriques persistides no canvien.
 - Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el diorama.
 
+### Bloc complementari 9f. Fronteres del frontend
+
+Objectiu: fer explícita la direcció de dependències entre la UI, les dades remotes i la reconstrucció del replay.
+
+Tasques:
+
+- Seguir els recorreguts de creació de comparacions i consulta d'execucions des de les rutes reals.
+- Agrupar pantalles, adaptadors i lògica propera per funcionalitat.
+- Deixar el transport HTTP compartit i les validacions de resposta al costat dels endpoints consumits.
+- Extreure la reconstrucció pura dels esdeveniments de la vista animada.
+- Mantenir rutes, textos, estats de consulta i resultats persistits.
+
+Criteris de sortida:
+
+- El mòdul pur del replay es pot provar sense React ni navegador.
+- Les proves web, el lint, els tipus i la compilació passen.
+- Els dos recorreguts i els límits pendents queden documentats.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.

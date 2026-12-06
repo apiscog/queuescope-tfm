@@ -17,19 +17,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from './App';
 import {
-  createComparison,
   createScenario,
-  getComparison,
   getScenario,
   listScenarios,
   previewScenario,
-} from './api';
+} from './features/scenarios/api';
+import { createComparison, getComparison } from './features/comparisons/api';
 
-vi.mock('./api', () => ({
+vi.mock('./features/scenarios/api', () => ({
   getScenario: vi.fn(),
   listScenarios: vi.fn(),
   previewScenario: vi.fn(),
   createScenario: vi.fn(),
+}));
+vi.mock('./features/comparisons/api', () => ({
   createComparison: vi.fn(),
   getComparison: vi.fn(),
 }));

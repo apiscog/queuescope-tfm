@@ -25,8 +25,8 @@ import { useForm } from 'react-hook-form';
 import { Link as RouterLink, useNavigate } from 'react-router';
 
 import { createScenario, previewScenario } from './api';
-import { DelayedApiHint } from './DelayedApiHint';
-import { colors } from './theme';
+import { DelayedApiHint } from '../../DelayedApiHint';
+import { colors } from '../../theme';
 
 interface FormValues {
   name: string;

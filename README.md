@@ -37,6 +37,8 @@ La pantalla de resultats es divideix en «Resum», «Anàlisi» i «Recorregut»
 
 El replay presenta els esdeveniments en un diorama amb cinta, desviador i estacions. `docs/architecture/results-diorama.md` explica la representació i la càrrega que diferencia FIFO de prioritat estricta.
 
+El frontend agrupa el codi per funcionalitat a `apps/web/src/features`. `docs/architecture/frontend-boundaries.md` descriu els dos recorreguts principals i les fronteres entre UI, adaptadors HTTP, contractes i motor.
+
 | Servei         | Adreça                       |
 | -------------- | ---------------------------- |
 | Web            | http://localhost:5173        |
