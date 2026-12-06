@@ -56,7 +56,8 @@ export function PriorityWaitingChart({ runs }: { runs: RunResult[] }) {
         <Typography color="text.secondary" id="priority-waiting-description">
           Quines prioritats esperen més amb cada política? L'eix horitzontal
           mostra la prioritat inicial i l'eix vertical, l'espera mitjana en
-          ticks. La taula anterior conserva les xifres exactes.
+          ticks. La taula anterior conserva les xifres exactes. Pots tocar el
+          gràfic o seleccionar-lo amb el teclat per consultar-ne un punt.
         </Typography>
         <Box
           component="figure"
@@ -67,6 +68,7 @@ export function PriorityWaitingChart({ runs }: { runs: RunResult[] }) {
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
+              accessibilityLayer
               data={data}
               margin={{ top: 12, right: 16, bottom: 36, left: 20 }}
             >
@@ -90,6 +92,7 @@ export function PriorityWaitingChart({ runs }: { runs: RunResult[] }) {
                 }}
               />
               <Tooltip
+                trigger="click"
                 formatter={(value) =>
                   `${numberFormat.format(Number(value))} ticks`
                 }
@@ -106,6 +109,7 @@ export function PriorityWaitingChart({ runs }: { runs: RunResult[] }) {
                   name={policyName(run.policy)}
                   fill={policyColors[run.policy.id]}
                   maxBarSize={52}
+                  isAnimationActive={false}
                 />
               ))}
             </BarChart>

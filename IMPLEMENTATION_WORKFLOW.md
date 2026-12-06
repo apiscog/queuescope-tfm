@@ -493,6 +493,27 @@ Criterios de salida:
 - El acceso a los escenarios guardados y las acciones principales funciona.
 - Formato, lint, tipos, pruebas y compilación pasan. El usuario revisa manualmente la portada antes de integrar la rama.
 
+### Bloc complementari 9d. Lectura editorial dels resultats
+
+Objectiu: fer que una comparació desada es pugui llegir de pressa i seguir tasca a tasca sense perdre els valors exactes.
+
+Tasques:
+
+- Organitzar `/comparisons/:id` en «Resum», «Anàlisi» i «Recorregut», amb enllaços directes.
+- Presentar una observació calculada de les dades del cas i distingir explícitament els empats.
+- Agrupar els gràfics amb les taules numèriques, els noms de política i les unitats de temps virtual.
+- Coordinar la política i l'esdeveniment seleccionats entre l'escena i la línia temporal.
+- Fer visibles els estats de cua, workers i tasques acabades, també amb moviment reduït i en execucions antigues sense traça.
+- Comprovar una decisió diferent entre polítiques, els esdeveniments d'un mateix tick, el canvi de política, el reinici i la lectura en mòbil.
+
+Criteris de sortida:
+
+- El resum continua mostrant les mètriques persistides sense recalcular-les al navegador.
+- Cada pas del reproductor aplica un sol esdeveniment guardat i el cursor temporal segueix aquest mateix pas.
+- La navegació per seccions funciona amb teclat i no controla el rellotge de la simulació.
+- Les comparacions antigues conserven la línia temporal i expliquen la manca de traça.
+- Format, lint, tipus, proves i compilació passen. L'usuari revisa la pantalla abans d'integrar la branca.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.

@@ -33,15 +33,20 @@ function TimelineTask({
   start,
   span,
   color,
+  cursorTick,
+  highlighted,
 }: {
   task: TaskResult;
   start: number;
   span: number;
   color: string;
+  cursorTick: number | null;
+  highlighted: boolean;
 }) {
   return (
     <Box
       component="li"
+      data-active-task={highlighted ? 'true' : undefined}
       sx={{
         display: 'grid',
         gridTemplateColumns: '125px minmax(420px, 1fr) 225px',
@@ -50,6 +55,11 @@ function TimelineTask({
         listStyle: 'none',
         minHeight: 58,
         borderTop: `1px solid ${colors.line}`,
+        borderLeft: highlighted
+          ? `4px solid ${color}`
+          : '4px solid transparent',
+        bgcolor: highlighted ? '#EDF5E9' : 'transparent',
+        px: 1,
       }}
     >
       <Typography
@@ -99,6 +109,21 @@ function TimelineTask({
             borderRadius: 1,
           }}
         />
+        {cursorTick !== null && (
+          <Box
+            aria-hidden="true"
+            sx={{
+              position: 'absolute',
+              left: percent(cursorTick, start, span),
+              top: -5,
+              bottom: -5,
+              width: 2,
+              bgcolor: colors.green,
+              boxShadow: '0 0 0 2px #FFFFFF',
+              zIndex: 1,
+            }}
+          />
+        )}
       </Box>
       <Typography
         sx={{
@@ -126,12 +151,15 @@ export function TaskTimeline({
   tasks: TaskDefinition[];
 }) {
   const [selectedRunId, setSelectedRunId] = useState(runs[0]?.runId ?? '');
+  const [replayIndex, setReplayIndex] = useState(-1);
   const run =
     runs.find((candidate) => candidate.runId === selectedRunId) ?? runs[0];
 
   if (!run) return null;
 
   const results = run.taskResults;
+  const activeEvent = run.events?.[replayIndex];
+  const cursorTick = activeEvent?.time ?? null;
   const start = Math.min(...results.map((task) => task.arrivalTime));
   const end = Math.max(...results.map((task) => task.completionTime));
   const span = end - start;
@@ -172,33 +200,22 @@ export function TaskTimeline({
           }}
         >
           <Box>
-            <Typography
-              variant="overline"
-              sx={{
-                color: colors.green,
-                fontWeight: 800,
-                letterSpacing: '0.15em',
-              }}
-            >
-              RECORREGUT DE LES TASQUES
-            </Typography>
-            <Typography component="h2" variant="h5" id="task-timeline-title">
-              Línia temporal per worker
-            </Typography>
             <Typography color="text.secondary">
-              Compara quan arriba cada tasca, quant espera i quan ocupa un
-              worker. Els temps provenen de l'execució desada.
+              Tria una política per veure la seva execució desada.
             </Typography>
           </Box>
           <FormControl fullWidth size="small">
             <InputLabel id="timeline-policy-label">
-              Política de la línia temporal
+              Política del recorregut
             </InputLabel>
             <Select
               labelId="timeline-policy-label"
-              label="Política de la línia temporal"
+              label="Política del recorregut"
               value={run.runId}
-              onChange={(event) => setSelectedRunId(event.target.value)}
+              onChange={(event) => {
+                setSelectedRunId(event.target.value);
+                setReplayIndex(-1);
+              }}
             >
               {runs.map((candidate) => (
                 <MenuItem key={candidate.runId} value={candidate.runId}>
@@ -223,6 +240,7 @@ export function TaskTimeline({
                 results={results}
                 workerIds={workerIds}
                 accent={policyColors[run.policy.id]}
+                onEventChange={setReplayIndex}
               />
             ) : (
               <Alert severity="info">
@@ -232,6 +250,15 @@ export function TaskTimeline({
                 disponible.
               </Alert>
             )}
+            <Box>
+              <Typography component="h3" variant="h5" id="task-timeline-title">
+                Línia temporal per worker
+              </Typography>
+              <Typography color="text.secondary">
+                Compara quan arriba cada tasca, quant espera i quan ocupa un
+                worker. Els temps provenen de l'execució desada.
+              </Typography>
+            </Box>
             <Stack
               direction="row"
               spacing={2}
@@ -273,6 +300,15 @@ export function TaskTimeline({
                 Cada fila mostra una tasca, agrupada pel worker assignat.
               </Typography>
             </Stack>
+            <Typography
+              role="status"
+              variant="body2"
+              sx={{ color: colors.green, fontWeight: 700 }}
+            >
+              {activeEvent
+                ? `Cursor del replay · tick ${activeEvent.time}, esdeveniment ${replayIndex + 1} de ${run.events?.length ?? 0}. Tasca ${activeEvent.taskId}.`
+                : 'Cursor del replay · abans del primer esdeveniment.'}
+            </Typography>
             <Box
               sx={{
                 overflowX: 'auto',
@@ -355,6 +391,8 @@ export function TaskTimeline({
                               start={start}
                               span={span}
                               color={policyColors[run.policy.id]}
+                              cursorTick={cursorTick}
+                              highlighted={activeEvent?.taskId === task.taskId}
                             />
                           ))}
                         </Box>

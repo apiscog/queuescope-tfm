@@ -342,6 +342,11 @@ describe('interfície d’escenaris', () => {
     ).toBeTruthy();
     expect(
       screen.getByText(
+        "En aquest escenari, totes les polítiques tenen el mateix P95 d'espera: 0 ticks.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         'Amb FIFO, totes les tasques han començat en el mateix tick en què han arribat: espera de 0 ticks.',
       ),
     ).toBeTruthy();

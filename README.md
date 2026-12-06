@@ -33,6 +33,8 @@ La configuració preparada per a Vercel, Render i Neon i els passos que encara s
 
 Per provar el laboratori de decisions, crea una comparació nova i obre la seva pàgina de resultats. A «Línia temporal per worker», selecciona una política i avança esdeveniment a esdeveniment. La vista mostra entrada, cua, workers, tasques acabades i el motiu de cada despatx. Les comparacions creades abans de la migració de la traça continuen mostrant la línia temporal estàtica. `docs/architecture/visual-identity.md` explica la lectura de la vista.
 
+La pantalla de resultats es divideix en «Resum», «Anàlisi» i «Recorregut». Els enllaços de la capçalera permeten anar directament a cada part. El cursor de la línia temporal segueix l'esdeveniment actiu del reproductor sense modificar les mètriques. `docs/architecture/results-experience.md` descriu les dades i un cas manual per comparar dues decisions.
+
 | Servei         | Adreça                       |
 | -------------- | ---------------------------- |
 | Web            | http://localhost:5173        |
