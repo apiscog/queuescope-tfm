@@ -1,6 +1,6 @@
 import type { PolicyConfiguration, PolicyId } from '@queuescope/contracts';
 
-import { colors } from './theme';
+import { colors } from '../../theme';
 
 export const policyColors: Record<PolicyId, string> = {
   fifo: colors.fifo,

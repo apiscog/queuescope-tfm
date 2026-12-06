@@ -22,8 +22,8 @@ import { useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 
 import { createComparison } from './api';
-import { DelayedApiHint } from './DelayedApiHint';
-import { colors } from './theme';
+import { DelayedApiHint } from '../../DelayedApiHint';
+import { colors } from '../../theme';
 
 const policyOptions: Array<{
   id: PolicyId;

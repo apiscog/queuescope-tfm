@@ -2,8 +2,8 @@ import { Box, Button, Link, Paper, Stack, Typography } from '@mui/material';
 import { useEffect } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
 
-import { GuidedExampleButton } from './GuidedExampleButton';
-import { colors } from './theme';
+import { GuidedExampleButton } from '../scenarios/GuidedExampleButton';
+import { colors } from '../../theme';
 
 const steps = [
   [

@@ -21,12 +21,12 @@ import { useEffect } from 'react';
 import { Link as RouterLink, useLocation, useParams } from 'react-router';
 
 import { getComparison } from './api';
-import { DelayedApiHint } from './DelayedApiHint';
+import { DelayedApiHint } from '../../DelayedApiHint';
 import { policyColors, policyName } from './comparison-presentation';
 import { PriorityWaitingChart } from './PriorityWaitingChart';
 import { RevealSection } from './RevealSection';
 import { TaskTimeline } from './TaskTimeline';
-import { colors } from './theme';
+import { colors } from '../../theme';
 import { WaitingTimeChart } from './WaitingTimeChart';
 
 const numberFormat = new Intl.NumberFormat('ca-ES', {

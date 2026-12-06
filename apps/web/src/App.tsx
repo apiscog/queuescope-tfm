@@ -33,26 +33,32 @@ import {
   useParams,
 } from 'react-router';
 
-import { getScenario, listScenarios } from './api';
+import { getScenario, listScenarios } from './features/scenarios/api';
 import { DelayedApiHint } from './DelayedApiHint';
-import { GuidedExampleButton } from './GuidedExampleButton';
-import { LaboratoryHero } from './LaboratoryHero';
+import { GuidedExampleButton } from './features/scenarios/GuidedExampleButton';
+import { LaboratoryHero } from './features/home/LaboratoryHero';
 import { QueueMark } from './QueueMark';
 import { colors, theme } from './theme';
 
 const ComparisonPage = lazy(() =>
-  import('./ComparisonPage').then((module) => ({
+  import('./features/comparisons/ComparisonPage').then((module) => ({
     default: module.ComparisonPage,
   })),
 );
 const ScenarioForm = lazy(() =>
-  import('./ScenarioForm').then((module) => ({ default: module.ScenarioForm })),
+  import('./features/scenarios/ScenarioForm').then((module) => ({
+    default: module.ScenarioForm,
+  })),
 );
 const PolicyPicker = lazy(() =>
-  import('./PolicyPicker').then((module) => ({ default: module.PolicyPicker })),
+  import('./features/comparisons/PolicyPicker').then((module) => ({
+    default: module.PolicyPicker,
+  })),
 );
 const HelpPage = lazy(() =>
-  import('./HelpPage').then((module) => ({ default: module.HelpPage })),
+  import('./features/help/HelpPage').then((module) => ({
+    default: module.HelpPage,
+  })),
 );
 
 function QueryFeedback({ error, retry }: { error: Error; retry: () => void }) {
