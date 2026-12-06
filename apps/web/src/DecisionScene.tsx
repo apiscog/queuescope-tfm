@@ -24,6 +24,7 @@ import {
 } from 'react';
 
 import { colors } from './theme';
+import './decision-diorama.css';
 
 type SceneState = {
   entered: Set<string>;
@@ -79,6 +80,7 @@ function TaskToken({
     <Box
       data-task-id={id}
       title={id}
+      className={`diorama-parcel${highlighted ? ' diorama-parcel--selected' : ''}`}
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -86,17 +88,17 @@ function TaskToken({
         px: 1.15,
         position: 'relative',
         borderRadius: 1,
-        border: '1px solid #DCEBDD',
+        border: '1px solid #F3DEC2',
         borderLeft: `4px solid ${accent}`,
-        borderBottom: '4px solid #9DBDA3',
-        bgcolor: highlighted ? '#E1F7D8' : '#F4F7E9',
+        borderBottom: '5px solid #9A7154',
+        bgcolor: highlighted ? '#F9E8BE' : '#E8C9A1',
         color: colors.ink,
         fontFamily: 'ui-monospace, monospace',
         fontWeight: 750,
         fontSize: 12,
         boxShadow: highlighted
-          ? '0 0 0 2px #BDF4B8, 0 10px 24px rgba(160,239,160,.35)'
-          : '0 7px 0 rgba(7,26,17,.4), 0 13px 22px rgba(0,0,0,.24)',
+          ? `0 0 0 2px ${accent}, 0 15px 26px rgba(231,224,145,.4)`
+          : '0 8px 0 rgba(79,48,30,.8), 0 16px 22px rgba(0,0,0,.32)',
         maxWidth: '100%',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -108,23 +110,30 @@ function TaskToken({
   );
 }
 
-function FlowArrow({ active = false }: { active?: boolean }) {
+function FlowArrow({
+  active = false,
+  gate = false,
+}: {
+  active?: boolean;
+  gate?: boolean;
+}) {
   return (
     <Box
       aria-hidden="true"
+      className={`diorama-link${active ? ' diorama-link--active' : ''}${gate ? ' diorama-link--gate' : ''}`}
       sx={{
         alignSelf: 'center',
         justifySelf: 'center',
-        color: active ? '#BDF4B8' : '#93BBA0',
+        color: active ? '#E4F6AF' : '#93BBA0',
         fontSize: 22,
-        filter: active ? 'drop-shadow(0 0 8px #BDF4B8)' : 'none',
+        filter: active ? 'drop-shadow(0 0 9px #BDF4B8)' : 'none',
       }}
     >
       <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
-        →
+        {gate ? '◆' : '→'}
       </Box>
       <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
-        ↓
+        {gate ? '◆' : '↓'}
       </Box>
     </Box>
   );
@@ -234,6 +243,23 @@ export function DecisionScene({
     .map((task) => task.id);
   const resultsById = new Map(results.map((result) => [result.taskId, result]));
   const isPlaying = playing && index < events.length - 1 && !reduceMotion;
+  const destinationWorkerId =
+    current && current.kind !== 'arrival'
+      ? current.workerId
+      : next?.kind === 'dispatch'
+        ? next.workerId
+        : undefined;
+  const visibleWorkerIds = workerIds.slice(0, 3);
+  if (
+    destinationWorkerId &&
+    workerIds.includes(destinationWorkerId) &&
+    !visibleWorkerIds.includes(destinationWorkerId)
+  ) {
+    visibleWorkerIds.push(destinationWorkerId);
+  }
+  const remainingWorkerIds = workerIds.filter(
+    (workerId) => !visibleWorkerIds.includes(workerId),
+  );
 
   const advance = useCallback(() => {
     const event = events[index + 1];
@@ -328,8 +354,11 @@ export function DecisionScene({
             <Button
               variant="contained"
               onClick={() => {
-                if (isPlaying) setPlaying(false);
-                else {
+                if (isPlaying) {
+                  setPlaying(false);
+                  animationRef.current?.pause();
+                } else {
+                  animationRef.current?.play();
                   if (index === events.length - 1) {
                     animationRef.current?.cancel();
                     setIndex(-1);
@@ -434,18 +463,16 @@ export function DecisionScene({
         />
         <Box
           ref={sceneRef}
+          className="diorama-stage"
           sx={{
             p: { xs: 1.5, sm: 2.5 },
             borderRadius: 3,
             border: '1px solid #587965',
-            backgroundColor: '#143527',
-            backgroundImage:
-              'linear-gradient(rgba(196,230,193,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(196,230,193,.08) 1px, transparent 1px), radial-gradient(circle at 65% 20%, #2C5940, #102B20 70%)',
-            backgroundSize: '28px 28px, 28px 28px, auto',
+            backgroundColor: '#10251E',
             display: 'grid',
             gridTemplateColumns: {
               xs: '1fr',
-              md: 'minmax(0,1fr) 24px minmax(0,1.25fr) 24px minmax(0,1.4fr) 24px minmax(0,1fr)',
+              md: 'minmax(0,1fr) 28px minmax(0,1.25fr) 52px minmax(0,1.6fr) 28px minmax(0,1fr)',
             },
             gap: 1,
             alignItems: 'stretch',
@@ -455,10 +482,11 @@ export function DecisionScene({
             component="section"
             variant="outlined"
             aria-label="Entrada de tasques"
+            className="diorama-zone diorama-zone--entry"
             sx={{
               p: 1.5,
               minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.82)',
+              bgcolor: 'rgba(13,42,29,.68)',
               borderColor: '#6E9375',
             }}
           >
@@ -476,10 +504,11 @@ export function DecisionScene({
             component="section"
             variant="outlined"
             aria-label="Cua de tasques"
+            className="diorama-zone diorama-zone--queue"
             sx={{
               p: 1.5,
               minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.82)',
+              bgcolor: 'rgba(13,42,29,.68)',
               borderColor: '#A8D9A5',
             }}
           >
@@ -497,15 +526,16 @@ export function DecisionScene({
               />
             </Box>
           </Paper>
-          <FlowArrow active={current?.kind === 'dispatch'} />
+          <FlowArrow active={current?.kind === 'dispatch'} gate />
           <Paper
             component="section"
             variant="outlined"
             aria-label="Workers de la simulació"
+            className="diorama-zone diorama-zone--workers"
             sx={{
               p: 1.5,
               minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.82)',
+              bgcolor: 'rgba(13,42,29,.68)',
               borderColor: '#6E9375',
             }}
           >
@@ -513,7 +543,7 @@ export function DecisionScene({
               Workers
             </Typography>
             <Stack spacing={1}>
-              {workerIds.map((workerId) => {
+              {visibleWorkerIds.map((workerId) => {
                 const taskId = state.active.get(workerId);
                 const result = taskId ? resultsById.get(taskId) : undefined;
                 const progress =
@@ -531,8 +561,9 @@ export function DecisionScene({
                 return (
                   <Box
                     key={workerId}
+                    className={`diorama-station${taskId ? ' diorama-station--working' : ''}`}
                     sx={{
-                      p: 1,
+                      p: 1.5,
                       bgcolor: '#234733',
                       border: `1px solid ${taskId ? '#A8D9A5' : '#6E9375'}`,
                       borderRadius: 1.5,
@@ -541,12 +572,19 @@ export function DecisionScene({
                         : 'none',
                     }}
                   >
+                    <Box className="diorama-operator" aria-hidden="true">
+                      <Box className="diorama-operator__head" />
+                      <Box className="diorama-operator__body" />
+                      <Box className="diorama-operator__arm" />
+                    </Box>
                     <Stack
                       direction="row"
                       sx={{
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: 1,
+                        position: 'relative',
+                        zIndex: 1,
                       }}
                     >
                       <Typography
@@ -585,6 +623,35 @@ export function DecisionScene({
                   </Box>
                 );
               })}
+              {remainingWorkerIds.length > 0 && (
+                <Box
+                  component="details"
+                  sx={{
+                    color: '#D5E9D7',
+                    fontSize: 12,
+                    position: 'relative',
+                    zIndex: 1,
+                  }}
+                >
+                  <Box
+                    component="summary"
+                    sx={{ cursor: 'pointer', fontWeight: 700 }}
+                  >
+                    {remainingWorkerIds.length} workers més · consulta els
+                    estats
+                  </Box>
+                  <Box component="ul" sx={{ pl: 2, my: 1 }}>
+                    {remainingWorkerIds.map((workerId) => (
+                      <Box component="li" key={workerId}>
+                        {workerId} ·{' '}
+                        {state.active.get(workerId)
+                          ? `En servei: ${state.active.get(workerId)}`
+                          : 'Lliure'}
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              )}
             </Stack>
           </Paper>
           <FlowArrow active={current?.kind === 'completion'} />
@@ -592,10 +659,11 @@ export function DecisionScene({
             component="section"
             variant="outlined"
             aria-label="Tasques completades"
+            className="diorama-zone diorama-zone--exit"
             sx={{
               p: 1.5,
               minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.82)',
+              bgcolor: 'rgba(13,42,29,.68)',
               borderColor: '#6E9375',
             }}
           >

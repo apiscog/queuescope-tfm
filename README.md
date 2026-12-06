@@ -35,6 +35,8 @@ Per provar el laboratori de decisions, crea una comparació nova i obre la seva 
 
 La pantalla de resultats es divideix en «Resum», «Anàlisi» i «Recorregut». Els enllaços de la capçalera permeten anar directament a cada part. El cursor de la línia temporal segueix l'esdeveniment actiu del reproductor sense modificar les mètriques. `docs/architecture/results-experience.md` descriu les dades i un cas manual per comparar dues decisions.
 
+El replay presenta els esdeveniments en un diorama amb cinta, desviador i estacions. `docs/architecture/results-diorama.md` explica la representació i la càrrega que diferencia FIFO de prioritat estricta.
+
 | Servei         | Adreça                       |
 | -------------- | ---------------------------- |
 | Web            | http://localhost:5173        |

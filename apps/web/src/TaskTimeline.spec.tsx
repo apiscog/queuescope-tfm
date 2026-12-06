@@ -219,6 +219,48 @@ afterEach(() => {
 });
 
 describe('línia temporal de tasques', () => {
+  it('manté visible el worker de destí quan hi ha més estacions que espai', () => {
+    const distantWorkerEvents: ReplayEvent[] = [
+      { sequence: 0, time: 0, kind: 'arrival', taskId: 'task-a' },
+      {
+        sequence: 1,
+        time: 0,
+        kind: 'dispatch',
+        taskId: 'task-a',
+        workerId: 'worker-8',
+        candidateTaskIds: ['task-a'],
+        reason: { basis: 'only-ready', selectionValue: null, tieBreak: null },
+      },
+    ];
+    render(
+      <DecisionScene
+        events={distantWorkerEvents}
+        tasks={[tasks[0]!]}
+        results={[]}
+        workerIds={Array.from(
+          { length: 8 },
+          (_, index) => `worker-${index + 1}`,
+        )}
+        accent="#3170A4"
+      />,
+    );
+
+    const advance = screen.getByRole('button', {
+      name: 'Avança un esdeveniment',
+    });
+    fireEvent.click(advance);
+    expect(screen.getByText('worker-8')).toBeTruthy();
+    expect(
+      screen.getByText('4 workers més · consulta els estats'),
+    ).toBeTruthy();
+    fireEvent.click(advance);
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('task-a'),
+    ).toBeTruthy();
+  });
+
   it('representa dos workers ocupats i allibera només el que acaba', () => {
     const parallelEvents: ReplayEvent[] = [
       { sequence: 0, time: 0, kind: 'arrival', taskId: 'task-a' },
