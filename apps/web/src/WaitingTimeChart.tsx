@@ -1,4 +1,16 @@
-import { Alert, Box, Paper, Stack, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
 import type { RunResult } from '@queuescope/contracts';
 import {
   Bar,
@@ -16,6 +28,10 @@ import { policyColors, policyName } from './comparison-presentation';
 const numberFormat = new Intl.NumberFormat('ca-ES', {
   maximumFractionDigits: 2,
 });
+
+function formatMetric(value: number | null): string {
+  return value === null ? 'No definit' : numberFormat.format(value);
+}
 
 export function WaitingTimeChart({ runs }: { runs: RunResult[] }) {
   if (runs.every((run) => run.metrics.completedTaskCount === 0)) {
@@ -56,8 +72,8 @@ export function WaitingTimeChart({ runs }: { runs: RunResult[] }) {
         </Typography>
         <Typography color="text.secondary" id="waiting-time-description">
           Com canvien l'espera mitjana, el percentil 95 i l'espera màxima segons
-          la política? Tots els valors són ticks de temps virtual. La taula
-          anterior mostra les xifres exactes.
+          la política? Tots els valors són ticks de temps virtual. També pots
+          tocar o seleccionar el gràfic amb el teclat per consultar-ne un punt.
         </Typography>
         <Box
           component="figure"
@@ -68,6 +84,7 @@ export function WaitingTimeChart({ runs }: { runs: RunResult[] }) {
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
+              accessibilityLayer
               data={data}
               margin={{ top: 12, right: 16, bottom: 24, left: 8 }}
             >
@@ -80,6 +97,7 @@ export function WaitingTimeChart({ runs }: { runs: RunResult[] }) {
                 label={{ value: 'Ticks', angle: -90, position: 'insideLeft' }}
               />
               <Tooltip
+                trigger="click"
                 formatter={(value) =>
                   `${numberFormat.format(Number(value))} ticks`
                 }
@@ -95,11 +113,46 @@ export function WaitingTimeChart({ runs }: { runs: RunResult[] }) {
                   name={policyName(run.policy)}
                   fill={policyColors[run.policy.id]}
                   maxBarSize={52}
+                  isAnimationActive={false}
                 />
               ))}
             </BarChart>
           </ResponsiveContainer>
         </Box>
+        <TableContainer sx={{ overflowX: 'auto' }}>
+          <Table
+            size="small"
+            aria-label="Valors exactes del gràfic de temps d'espera"
+            sx={{ minWidth: 560 }}
+          >
+            <TableHead>
+              <TableRow>
+                <TableCell>Política</TableCell>
+                <TableCell align="right">Mitjana (ticks)</TableCell>
+                <TableCell align="right">P95 (ticks)</TableCell>
+                <TableCell align="right">Màxim (ticks)</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {runs.map((run) => (
+                <TableRow key={run.runId}>
+                  <TableCell component="th" scope="row">
+                    {policyName(run.policy)}
+                  </TableCell>
+                  <TableCell align="right">
+                    {formatMetric(run.metrics.waitingTime.mean)}
+                  </TableCell>
+                  <TableCell align="right">
+                    {formatMetric(run.metrics.waitingTime.p95)}
+                  </TableCell>
+                  <TableCell align="right">
+                    {formatMetric(run.metrics.waitingTime.maximum)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
       </Stack>
     </Paper>
   );

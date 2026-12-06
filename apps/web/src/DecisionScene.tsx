@@ -66,7 +66,15 @@ function visibleIds(
   return { visible, hidden: ids.length - visible.length };
 }
 
-function TaskToken({ id, accent }: { id: string; accent: string }) {
+function TaskToken({
+  id,
+  accent,
+  highlighted = false,
+}: {
+  id: string;
+  accent: string;
+  highlighted?: boolean;
+}) {
   return (
     <Box
       data-task-id={id}
@@ -74,17 +82,21 @@ function TaskToken({ id, accent }: { id: string; accent: string }) {
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
-        minHeight: 34,
+        minHeight: 38,
         px: 1.15,
-        borderRadius: 1.5,
-        border: `1px solid ${colors.line}`,
+        position: 'relative',
+        borderRadius: 1,
+        border: '1px solid #DCEBDD',
         borderLeft: `4px solid ${accent}`,
-        bgcolor: '#FFFFFF',
+        borderBottom: '4px solid #9DBDA3',
+        bgcolor: highlighted ? '#E1F7D8' : '#F4F7E9',
         color: colors.ink,
         fontFamily: 'ui-monospace, monospace',
         fontWeight: 750,
         fontSize: 12,
-        boxShadow: '0 5px 12px rgba(24,52,38,0.07)',
+        boxShadow: highlighted
+          ? '0 0 0 2px #BDF4B8, 0 10px 24px rgba(160,239,160,.35)'
+          : '0 7px 0 rgba(7,26,17,.4), 0 13px 22px rgba(0,0,0,.24)',
         maxWidth: '100%',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
@@ -96,15 +108,16 @@ function TaskToken({ id, accent }: { id: string; accent: string }) {
   );
 }
 
-function FlowArrow() {
+function FlowArrow({ active = false }: { active?: boolean }) {
   return (
     <Box
       aria-hidden="true"
       sx={{
         alignSelf: 'center',
         justifySelf: 'center',
-        color: colors.green,
+        color: active ? '#BDF4B8' : '#93BBA0',
         fontSize: 22,
+        filter: active ? 'drop-shadow(0 0 8px #BDF4B8)' : 'none',
       }}
     >
       <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
@@ -133,7 +146,12 @@ function TokenGroup({
       sx={{ flexWrap: 'wrap', gap: 1, alignContent: 'flex-start' }}
     >
       {visible.map((id) => (
-        <TaskToken key={id} id={id} accent={accent} />
+        <TaskToken
+          key={id}
+          id={id}
+          accent={accent}
+          highlighted={id === pinned}
+        />
       ))}
       {hidden > 0 && (
         <Typography
@@ -141,13 +159,14 @@ function TokenGroup({
             fontFamily: 'ui-monospace, monospace',
             fontSize: 12,
             alignSelf: 'center',
+            color: '#D5E9D7',
           }}
         >
           +{hidden} més
         </Typography>
       )}
       {ids.length === 0 && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" sx={{ color: '#D5E9D7' }}>
           Cap tasca
         </Typography>
       )}
@@ -191,12 +210,14 @@ export function DecisionScene({
   results,
   workerIds,
   accent,
+  onEventChange,
 }: {
   events: ReplayEvent[];
   tasks: TaskDefinition[];
   results: TaskResult[];
   workerIds: string[];
   accent: string;
+  onEventChange?: (index: number) => void;
 }) {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(-1);
@@ -204,6 +225,7 @@ export function DecisionScene({
   const [speed, setSpeed] = useState(950);
   const sceneRef = useRef<HTMLDivElement>(null);
   const flightRef = useRef<{ id: string; source: DOMRect } | null>(null);
+  const animationRef = useRef<Animation | null>(null);
   const current = events[index];
   const next = events[index + 1];
   const state = stateAfterEvents(events, index);
@@ -216,6 +238,8 @@ export function DecisionScene({
   const advance = useCallback(() => {
     const event = events[index + 1];
     if (!event) return;
+    animationRef.current?.cancel();
+    animationRef.current = null;
     const source = Array.from(
       sceneRef.current?.querySelectorAll<HTMLElement>('[data-task-id]') ?? [],
     ).find((element) => element.dataset.taskId === event.taskId);
@@ -224,7 +248,8 @@ export function DecisionScene({
         ? { id: event.taskId, source: source.getBoundingClientRect() }
         : null;
     setIndex(index + 1);
-  }, [events, index, reduceMotion]);
+    onEventChange?.(index + 1);
+  }, [events, index, onEventChange, reduceMotion]);
 
   useLayoutEffect(() => {
     const flight = flightRef.current;
@@ -235,7 +260,7 @@ export function DecisionScene({
     ).find((element) => element.dataset.taskId === flight.id);
     if (!target || typeof target.animate !== 'function') return;
     const destination = target.getBoundingClientRect();
-    target.animate(
+    animationRef.current = target.animate(
       [
         {
           transform: `translate(${flight.source.left - destination.left}px, ${flight.source.top - destination.top}px) scale(1.05)`,
@@ -252,6 +277,8 @@ export function DecisionScene({
       },
     );
   }, [index, reduceMotion, speed]);
+
+  useEffect(() => () => animationRef.current?.cancel(), []);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -271,7 +298,7 @@ export function DecisionScene({
       component="section"
       variant="outlined"
       aria-label="Laboratori visual de la cua"
-      sx={{ p: { xs: 2, sm: 3 }, bgcolor: '#E9F0E8' }}
+      sx={{ p: { xs: 2, sm: 3 }, bgcolor: '#E9F0E8', borderColor: '#B8D3BE' }}
     >
       <Stack spacing={2.5}>
         <Box>
@@ -285,7 +312,17 @@ export function DecisionScene({
         </Box>
         <Stack
           direction="row"
-          sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
+          sx={{
+            display: { xs: 'grid', sm: 'flex' },
+            gridTemplateColumns: {
+              xs: 'repeat(2, minmax(0, 1fr))',
+              sm: 'none',
+            },
+            flexWrap: 'wrap',
+            gap: 1,
+            alignItems: 'center',
+            '& .MuiButton-root': { minWidth: 0, height: '100%' },
+          }}
         >
           {!reduceMotion && (
             <Button
@@ -293,7 +330,11 @@ export function DecisionScene({
               onClick={() => {
                 if (isPlaying) setPlaying(false);
                 else {
-                  if (index === events.length - 1) setIndex(-1);
+                  if (index === events.length - 1) {
+                    animationRef.current?.cancel();
+                    setIndex(-1);
+                    onEventChange?.(-1);
+                  }
                   setPlaying(true);
                 }
               }}
@@ -320,7 +361,10 @@ export function DecisionScene({
             onClick={() => {
               setPlaying(false);
               setIndex(-1);
+              onEventChange?.(-1);
               flightRef.current = null;
+              animationRef.current?.cancel();
+              animationRef.current = null;
             }}
             disabled={index < 0}
           >
@@ -333,7 +377,7 @@ export function DecisionScene({
               label="Velocitat visual"
               value={speed}
               onChange={(event) => setSpeed(Number(event.target.value))}
-              sx={{ minWidth: 155, bgcolor: '#FFFFFF' }}
+              sx={{ width: { xs: '100%', sm: 155 }, bgcolor: '#FFFFFF' }}
             >
               <MenuItem value={1400}>Lenta</MenuItem>
               <MenuItem value={950}>Normal</MenuItem>
@@ -393,11 +437,11 @@ export function DecisionScene({
           sx={{
             p: { xs: 1.5, sm: 2.5 },
             borderRadius: 3,
-            border: `1px solid ${colors.line}`,
-            backgroundColor: '#F7FAF6',
+            border: '1px solid #587965',
+            backgroundColor: '#143527',
             backgroundImage:
-              'linear-gradient(#E7EEE7 1px, transparent 1px), linear-gradient(90deg, #E7EEE7 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
+              'linear-gradient(rgba(196,230,193,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(196,230,193,.08) 1px, transparent 1px), radial-gradient(circle at 65% 20%, #2C5940, #102B20 70%)',
+            backgroundSize: '28px 28px, 28px 28px, auto',
             display: 'grid',
             gridTemplateColumns: {
               xs: '1fr',
@@ -411,9 +455,14 @@ export function DecisionScene({
             component="section"
             variant="outlined"
             aria-label="Entrada de tasques"
-            sx={{ p: 1.5, minHeight: 170 }}
+            sx={{
+              p: 1.5,
+              minHeight: 190,
+              bgcolor: 'rgba(13,42,29,.82)',
+              borderColor: '#6E9375',
+            }}
           >
-            <Typography sx={{ fontWeight: 800, mb: 1 }}>
+            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
               Entrada · {entering.length}
             </Typography>
             <TokenGroup
@@ -422,17 +471,22 @@ export function DecisionScene({
               pinned={next?.kind === 'arrival' ? next.taskId : undefined}
             />
           </Paper>
-          <FlowArrow />
+          <FlowArrow active={current?.kind === 'arrival'} />
           <Paper
             component="section"
             variant="outlined"
             aria-label="Cua de tasques"
-            sx={{ p: 1.5, minHeight: 170, borderColor: colors.green }}
+            sx={{
+              p: 1.5,
+              minHeight: 190,
+              bgcolor: 'rgba(13,42,29,.82)',
+              borderColor: '#A8D9A5',
+            }}
           >
-            <Typography sx={{ fontWeight: 800, mb: 0.3 }}>
+            <Typography sx={{ fontWeight: 800, mb: 0.3, color: '#F4F7E9' }}>
               En cua · {state.pending.length}
             </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" sx={{ color: '#D5E9D7' }}>
               Ordre d'arribada visible
             </Typography>
             <Box sx={{ mt: 1 }}>
@@ -443,14 +497,21 @@ export function DecisionScene({
               />
             </Box>
           </Paper>
-          <FlowArrow />
+          <FlowArrow active={current?.kind === 'dispatch'} />
           <Paper
             component="section"
             variant="outlined"
             aria-label="Workers de la simulació"
-            sx={{ p: 1.5, minHeight: 170 }}
+            sx={{
+              p: 1.5,
+              minHeight: 190,
+              bgcolor: 'rgba(13,42,29,.82)',
+              borderColor: '#6E9375',
+            }}
           >
-            <Typography sx={{ fontWeight: 800, mb: 1 }}>Workers</Typography>
+            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
+              Workers
+            </Typography>
             <Stack spacing={1}>
               {workerIds.map((workerId) => {
                 const taskId = state.active.get(workerId);
@@ -472,9 +533,12 @@ export function DecisionScene({
                     key={workerId}
                     sx={{
                       p: 1,
-                      bgcolor: '#F7FAF6',
-                      border: `1px solid ${colors.line}`,
+                      bgcolor: '#234733',
+                      border: `1px solid ${taskId ? '#A8D9A5' : '#6E9375'}`,
                       borderRadius: 1.5,
+                      boxShadow: taskId
+                        ? '0 0 18px rgba(170,245,168,.14)'
+                        : 'none',
                     }}
                   >
                     <Stack
@@ -485,13 +549,22 @@ export function DecisionScene({
                         gap: 1,
                       }}
                     >
-                      <Typography sx={{ fontSize: 12, fontWeight: 800 }}>
+                      <Typography
+                        sx={{ fontSize: 12, fontWeight: 800, color: '#F4F7E9' }}
+                      >
                         {workerId}
                       </Typography>
                       {taskId ? (
-                        <TaskToken id={taskId} accent={accent} />
+                        <TaskToken
+                          id={taskId}
+                          accent={accent}
+                          highlighted={
+                            current?.kind === 'dispatch' &&
+                            current.taskId === taskId
+                          }
+                        />
                       ) : (
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography variant="body2" sx={{ color: '#D5E9D7' }}>
                           Lliure
                         </Typography>
                       )}
@@ -504,7 +577,7 @@ export function DecisionScene({
                           aria-label={`Progrés de ${taskId} a ${workerId}`}
                           sx={{ height: 5, borderRadius: 3 }}
                         />
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" sx={{ color: '#D5E9D7' }}>
                           En servei · {Math.round(progress)} % del temps virtual
                         </Typography>
                       </Box>
@@ -514,14 +587,19 @@ export function DecisionScene({
               })}
             </Stack>
           </Paper>
-          <FlowArrow />
+          <FlowArrow active={current?.kind === 'completion'} />
           <Paper
             component="section"
             variant="outlined"
             aria-label="Tasques completades"
-            sx={{ p: 1.5, minHeight: 170 }}
+            sx={{
+              p: 1.5,
+              minHeight: 190,
+              bgcolor: 'rgba(13,42,29,.82)',
+              borderColor: '#6E9375',
+            }}
           >
-            <Typography sx={{ fontWeight: 800, mb: 1 }}>
+            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
               Acabades · {state.completed.length}
             </Typography>
             <TokenGroup

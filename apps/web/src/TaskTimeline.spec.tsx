@@ -219,6 +219,59 @@ afterEach(() => {
 });
 
 describe('línia temporal de tasques', () => {
+  it('representa dos workers ocupats i allibera només el que acaba', () => {
+    const parallelEvents: ReplayEvent[] = [
+      { sequence: 0, time: 0, kind: 'arrival', taskId: 'task-a' },
+      { sequence: 1, time: 0, kind: 'arrival', taskId: 'task-b' },
+      {
+        sequence: 2,
+        time: 0,
+        kind: 'dispatch',
+        taskId: 'task-a',
+        workerId: 'worker-1',
+        candidateTaskIds: ['task-a', 'task-b'],
+        reason: { basis: 'fifo', selectionValue: 0, tieBreak: 'sequence' },
+      },
+      {
+        sequence: 3,
+        time: 0,
+        kind: 'dispatch',
+        taskId: 'task-b',
+        workerId: 'worker-2',
+        candidateTaskIds: ['task-b'],
+        reason: { basis: 'only-ready', selectionValue: null, tieBreak: null },
+      },
+      {
+        sequence: 4,
+        time: 2,
+        kind: 'completion',
+        taskId: 'task-b',
+        workerId: 'worker-2',
+      },
+    ];
+    render(
+      <DecisionScene
+        events={parallelEvents}
+        tasks={tasks}
+        results={[]}
+        workerIds={['worker-1', 'worker-2']}
+        accent="#3170A4"
+      />,
+    );
+
+    const next = screen.getByRole('button', { name: 'Avança un esdeveniment' });
+    for (let index = 0; index < 4; index += 1) fireEvent.click(next);
+    const workers = screen.getByRole('region', {
+      name: 'Workers de la simulació',
+    });
+    expect(within(workers).getByText('task-a')).toBeTruthy();
+    expect(within(workers).getByText('task-b')).toBeTruthy();
+    fireEvent.click(next);
+    expect(within(workers).getByText('task-a')).toBeTruthy();
+    expect(within(workers).queryByText('task-b')).toBeNull();
+    expect(within(workers).getByText('Lliure')).toBeTruthy();
+  });
+
   it('manté visible la tasca despatxada encara que la cua sigui llarga', () => {
     const manyTasks: TaskDefinition[] = Array.from(
       { length: 8 },
@@ -289,11 +342,27 @@ describe('línia temporal de tasques', () => {
     fireEvent.click(next);
     expect(screen.getByText('TICK 0 · ESDEVENIMENT 2 DE 6')).toBeTruthy();
     expect(
+      screen.getByText(
+        /Cursor del replay · tick 0, esdeveniment 2 de 6\. Tasca task-b/,
+      ),
+    ).toBeTruthy();
+    expect(
+      document.querySelector('li[data-active-task="true"]')?.textContent,
+    ).toContain('task-b');
+    expect(
       within(screen.getByRole('region', { name: 'Cua de tasques' })).getByText(
         'task-b',
       ),
     ).toBeTruthy();
     fireEvent.click(next);
+    expect(
+      screen.getByText(
+        /Cursor del replay · tick 0, esdeveniment 3 de 6\. Tasca task-a/,
+      ),
+    ).toBeTruthy();
+    expect(
+      document.querySelector('li[data-active-task="true"]')?.textContent,
+    ).toContain('task-a');
     expect(
       within(
         screen.getByRole('region', { name: 'Workers de la simulació' }),
@@ -352,10 +421,17 @@ describe('línia temporal de tasques', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Reprodueix' })).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Avança un esdeveniment' }),
-    );
-    expect(screen.getByText('TICK 0 · ESDEVENIMENT 1 DE 6')).toBeTruthy();
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Avança un esdeveniment' }),
+      );
+    }
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 3 DE 6')).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('task-a'),
+    ).toBeTruthy();
   });
 
   it('mostra els temps desats de la política seleccionada, sense recalcular-los', () => {
@@ -380,8 +456,19 @@ describe('línia temporal de tasques', () => {
         name: /task-b: arriba al tick 0, espera 3 ticks i es processa del tick 3 al 5/,
       }),
     ).toBeTruthy();
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Avança un esdeveniment' }),
+      );
+    }
+    expect(screen.getByText('TICK 0 · ESDEVENIMENT 3 DE 6')).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('task-a'),
+    ).toBeTruthy();
     fireEvent.keyDown(
-      screen.getByRole('combobox', { name: 'Política de la línia temporal' }),
+      screen.getByRole('combobox', { name: 'Política del recorregut' }),
       { key: 'ArrowDown' },
     );
     fireEvent.click(screen.getByRole('option', { name: 'Prioritat estricta' }));
@@ -393,6 +480,43 @@ describe('línia temporal de tasques', () => {
     expect(
       screen.getByRole('img', {
         name: /task-a: arriba al tick 0, espera 2 ticks i es processa del tick 2 al 5/,
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('ABANS DEL PRIMER ESDEVENIMENT · 6 PASSOS'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('Cursor del replay · abans del primer esdeveniment.'),
+    ).toBeTruthy();
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Avança un esdeveniment' }),
+      );
+    }
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('task-b'),
+    ).toBeTruthy();
+    expect(screen.getByText(/Prioritat inicial més alta \(5\)/)).toBeTruthy();
+  });
+
+  it('conserva la línia temporal en una execució antiga sense esdeveniments', () => {
+    const oldRun = makeRun('old-run', { id: 'fifo' }, fifoTasks, fifoEvents);
+    render(
+      <TaskTimeline
+        runs={[{ ...oldRun, events: undefined }]}
+        workerCount={1}
+        tasks={tasks}
+      />,
+    );
+
+    expect(
+      screen.getByText(/abans que el motor desés els esdeveniments/),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('img', {
+        name: /task-b: arriba al tick 0, espera 3 ticks/,
       }),
     ).toBeTruthy();
   });
