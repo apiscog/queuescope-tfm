@@ -22,6 +22,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { CSSProperties } from 'react';
 
 import { colors } from '../../theme';
 import './decision-diorama.css';
@@ -66,35 +67,6 @@ function TaskToken({
       }}
     >
       {id}
-    </Box>
-  );
-}
-
-function FlowArrow({
-  active = false,
-  gate = false,
-}: {
-  active?: boolean;
-  gate?: boolean;
-}) {
-  return (
-    <Box
-      aria-hidden="true"
-      className={`diorama-link${active ? ' diorama-link--active' : ''}${gate ? ' diorama-link--gate' : ''}`}
-      sx={{
-        alignSelf: 'center',
-        justifySelf: 'center',
-        color: active ? '#E4F6AF' : '#93BBA0',
-        fontSize: 22,
-        filter: active ? 'drop-shadow(0 0 9px #BDF4B8)' : 'none',
-      }}
-    >
-      <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
-        {gate ? '◆' : '→'}
-      </Box>
-      <Box component="span" sx={{ display: { xs: 'inline', md: 'none' } }}>
-        {gate ? '◆' : '↓'}
-      </Box>
     </Box>
   );
 }
@@ -192,8 +164,13 @@ export function DecisionScene({
   const [index, setIndex] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(950);
+  const [sceneVisible, setSceneVisible] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const flightRef = useRef<{ id: string; source: DOMRect } | null>(null);
+  const flightRef = useRef<{
+    id: string;
+    kind: ReplayEvent['kind'];
+    source: DOMRect;
+  } | null>(null);
   const animationRef = useRef<Animation | null>(null);
   const current = events[index];
   const next = events[index + 1];
@@ -202,7 +179,7 @@ export function DecisionScene({
     .filter((task) => !state.entered.has(task.id))
     .map((task) => task.id);
   const resultsById = new Map(results.map((result) => [result.taskId, result]));
-  const isPlaying = playing && index < events.length - 1 && !reduceMotion;
+  const isPlaying = playing && index < events.length - 1;
   const destinationWorkerId =
     current && current.kind !== 'arrival'
       ? current.workerId
@@ -231,7 +208,11 @@ export function DecisionScene({
     ).find((element) => element.dataset.taskId === event.taskId);
     flightRef.current =
       source && !reduceMotion
-        ? { id: event.taskId, source: source.getBoundingClientRect() }
+        ? {
+            id: event.taskId,
+            kind: event.kind,
+            source: source.getBoundingClientRect(),
+          }
         : null;
     setIndex(index + 1);
     onEventChange?.(index + 1);
@@ -246,19 +227,35 @@ export function DecisionScene({
     ).find((element) => element.dataset.taskId === flight.id);
     if (!target || typeof target.animate !== 'function') return;
     const destination = target.getBoundingClientRect();
+    const dx = flight.source.left - destination.left;
+    const dy = flight.source.top - destination.top;
+    const gate = sceneRef.current?.querySelector<HTMLElement>('.diorama-gate');
+    const gateRect = gate?.getBoundingClientRect();
+    const throughGate = flight.kind === 'dispatch' && gateRect;
     animationRef.current = target.animate(
       [
-        {
-          transform: `translate(${flight.source.left - destination.left}px, ${flight.source.top - destination.top}px) scale(1.05)`,
-          boxShadow: '0 12px 26px rgba(24,52,38,0.22)',
-        },
-        {
-          transform: 'translate(0, 0) scale(1)',
-          boxShadow: '0 5px 12px rgba(24,52,38,0.07)',
-        },
+        { transform: `translate(${dx}px, ${dy}px) scale(1.04)`, offset: 0 },
+        ...(throughGate
+          ? [
+              {
+                transform: `translate(${dx + 24}px, ${dy - 20}px) scale(1.08)`,
+                offset: 0.28,
+              },
+              {
+                transform: `translate(${gateRect.left + gateRect.width / 2 - destination.left}px, ${gateRect.top + gateRect.height / 2 - destination.top}px) scale(1.08)`,
+                offset: 0.64,
+              },
+            ]
+          : [
+              {
+                transform: `translate(${dx * 0.48}px, ${dy * 0.48 - 22}px) scale(1.08)`,
+                offset: 0.55,
+              },
+            ]),
+        { transform: 'translate(0, 0) scale(1)', offset: 1 },
       ],
       {
-        duration: Math.min(speed * 0.65, 550),
+        duration: Math.min(speed * 0.82, 900),
         easing: 'cubic-bezier(.22,1,.36,1)',
       },
     );
@@ -267,10 +264,25 @@ export function DecisionScene({
   useEffect(() => () => animationRef.current?.cancel(), []);
 
   useEffect(() => {
-    if (!isPlaying) return;
+    const element = sceneRef.current;
+    if (!element || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setSceneVisible(entry?.isIntersecting ?? false),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!sceneVisible) animationRef.current?.pause();
+    else if (playing) animationRef.current?.play();
+  }, [playing, sceneVisible]);
+
+  useEffect(() => {
+    if (!isPlaying || !sceneVisible) return;
     const timer = window.setTimeout(advance, speed);
     return () => window.clearTimeout(timer);
-  }, [advance, isPlaying, speed]);
+  }, [advance, isPlaying, sceneVisible, speed]);
 
   if (events.length === 0)
     return (
@@ -310,31 +322,29 @@ export function DecisionScene({
             '& .MuiButton-root': { minWidth: 0, height: '100%' },
           }}
         >
-          {!reduceMotion && (
-            <Button
-              variant="contained"
-              onClick={() => {
-                if (isPlaying) {
-                  setPlaying(false);
-                  animationRef.current?.pause();
-                } else {
-                  animationRef.current?.play();
-                  if (index === events.length - 1) {
-                    animationRef.current?.cancel();
-                    setIndex(-1);
-                    onEventChange?.(-1);
-                  }
-                  setPlaying(true);
+          <Button
+            variant="contained"
+            onClick={() => {
+              if (isPlaying) {
+                setPlaying(false);
+                animationRef.current?.pause();
+              } else {
+                animationRef.current?.play();
+                if (index === events.length - 1) {
+                  animationRef.current?.cancel();
+                  setIndex(-1);
+                  onEventChange?.(-1);
                 }
-              }}
-            >
-              {isPlaying
-                ? 'Pausa'
-                : index === events.length - 1
-                  ? 'Reprodueix de nou'
-                  : 'Reprodueix'}
-            </Button>
-          )}
+                setPlaying(true);
+              }
+            }}
+          >
+            {isPlaying
+              ? 'Pausa'
+              : index === events.length - 1
+                ? 'Reprodueix de nou'
+                : 'Reprodueix'}
+          </Button>
           <Button
             variant="outlined"
             onClick={() => {
@@ -359,20 +369,18 @@ export function DecisionScene({
           >
             Reinicia la vista
           </Button>
-          {!reduceMotion && (
-            <TextField
-              select
-              size="small"
-              label="Velocitat visual"
-              value={speed}
-              onChange={(event) => setSpeed(Number(event.target.value))}
-              sx={{ width: { xs: '100%', sm: 155 }, bgcolor: '#FFFFFF' }}
-            >
-              <MenuItem value={1400}>Lenta</MenuItem>
-              <MenuItem value={950}>Normal</MenuItem>
-              <MenuItem value={650}>Ràpida</MenuItem>
-            </TextField>
-          )}
+          <TextField
+            select
+            size="small"
+            label="Velocitat visual"
+            value={speed}
+            onChange={(event) => setSpeed(Number(event.target.value))}
+            sx={{ width: { xs: '100%', sm: 155 }, bgcolor: '#FFFFFF' }}
+          >
+            <MenuItem value={1400}>Lenta</MenuItem>
+            <MenuItem value={950}>Normal</MenuItem>
+            <MenuItem value={650}>Ràpida</MenuItem>
+          </TextField>
         </Stack>
         {reduceMotion && (
           <Typography variant="body2" color="text.secondary">
@@ -424,20 +432,112 @@ export function DecisionScene({
         <Box
           ref={sceneRef}
           className="diorama-stage"
+          data-visible={sceneVisible}
+          style={{ '--diorama-accent': accent } as CSSProperties}
           sx={{
-            p: { xs: 1.5, sm: 2.5 },
+            p: { xs: 1.5, sm: 3 },
             borderRadius: 3,
             border: '1px solid #587965',
             backgroundColor: '#10251E',
             display: 'grid',
-            gridTemplateColumns: {
-              xs: '1fr',
-              md: 'minmax(0,1fr) 28px minmax(0,1.25fr) 52px minmax(0,1.6fr) 28px minmax(0,1fr)',
-            },
-            gap: 1,
+            gap: { xs: 1, md: 1.5 },
             alignItems: 'stretch',
           }}
         >
+          <svg
+            className="diorama-installation"
+            viewBox="0 0 1200 480"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="replay-floor" x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="#466b55" />
+                <stop offset=".58" stopColor="#234b38" />
+                <stop offset="1" stopColor="#102c22" />
+              </linearGradient>
+              <linearGradient id="replay-belt" x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="#b6c8b3" />
+                <stop offset=".35" stopColor="#5e806a" />
+                <stop offset="1" stopColor="#213f30" />
+              </linearGradient>
+              <pattern
+                id="replay-rollers"
+                width="27"
+                height="27"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-17)"
+              >
+                <rect width="27" height="27" fill="none" />
+                <path
+                  d="M1 0V27"
+                  stroke="#c9dac4"
+                  strokeOpacity=".42"
+                  strokeWidth="3"
+                />
+              </pattern>
+            </defs>
+            <path
+              d="M38 169 925 27 1182 215 295 431Z"
+              fill="url(#replay-floor)"
+              stroke="#73977b"
+              strokeWidth="3"
+            />
+            <path d="M295 431 1182 215 1182 244 295 461Z" fill="#0a2017" />
+            <path d="M38 169 295 431 295 461 38 198Z" fill="#173729" />
+            <path
+              d="M92 272 459 273 636 218 857 164 1091 259"
+              fill="none"
+              stroke="#081b14"
+              strokeWidth="88"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <path
+              d="M92 272 459 273 636 218 857 164 1091 259"
+              fill="none"
+              stroke="url(#replay-belt)"
+              strokeWidth="67"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <path
+              d="M92 272 459 273 636 218 857 164 1091 259"
+              fill="none"
+              stroke="url(#replay-rollers)"
+              strokeWidth="62"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <path
+              d="M636 218 795 328"
+              fill="none"
+              stroke="#112a1e"
+              strokeWidth="74"
+              strokeLinecap="round"
+            />
+            <path
+              d="M636 218 795 328"
+              fill="none"
+              stroke="url(#replay-belt)"
+              strokeWidth="56"
+              strokeLinecap="round"
+            />
+            <path
+              d="M636 218 795 328"
+              fill="none"
+              stroke="url(#replay-rollers)"
+              strokeWidth="52"
+              strokeLinecap="round"
+            />
+            <path
+              d="M40 190 459 190 636 168 855 108 1090 195"
+              fill="none"
+              stroke="#acfac0"
+              strokeOpacity=".3"
+              strokeWidth="2"
+            />
+          </svg>
           <Paper
             component="section"
             variant="outlined"
@@ -453,13 +553,18 @@ export function DecisionScene({
             <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
               Entrada · {entering.length}
             </Typography>
+            <Typography
+              variant="caption"
+              sx={{ color: '#D5E9D7', display: 'block', mb: 1 }}
+            >
+              Pendents d'arribar · fora de la cinta
+            </Typography>
             <TokenGroup
               ids={entering}
               accent={colors.muted}
               pinned={next?.kind === 'arrival' ? next.taskId : undefined}
             />
           </Paper>
-          <FlowArrow active={current?.kind === 'arrival'} />
           <Paper
             component="section"
             variant="outlined"
@@ -486,7 +591,18 @@ export function DecisionScene({
               />
             </Box>
           </Paper>
-          <FlowArrow active={current?.kind === 'dispatch'} gate />
+          <Box
+            className={`diorama-gate${current?.kind === 'dispatch' ? ' diorama-gate--active' : ''}`}
+            aria-label="Desviador de despatx"
+          >
+            <Box className="diorama-gate__light" aria-hidden="true" />
+            <Typography className="diorama-gate__label">DESPATX</Typography>
+            <Typography className="diorama-gate__route">
+              {current?.kind === 'dispatch'
+                ? `→ ${current.workerId}`
+                : 'Ruta al worker'}
+            </Typography>
+          </Box>
           <Paper
             component="section"
             variant="outlined"
@@ -614,7 +730,6 @@ export function DecisionScene({
               )}
             </Stack>
           </Paper>
-          <FlowArrow active={current?.kind === 'completion'} />
           <Paper
             component="section"
             variant="outlined"
