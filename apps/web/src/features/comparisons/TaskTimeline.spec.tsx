@@ -249,7 +249,11 @@ describe('línia temporal de tasques', () => {
       name: 'Avança un esdeveniment',
     });
     fireEvent.click(advance);
-    expect(screen.getByText('worker-8')).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Workers de la simulació' }),
+      ).getByText('worker-8'),
+    ).toBeTruthy();
     expect(
       screen.getByText('4 workers més · consulta els estats'),
     ).toBeTruthy();

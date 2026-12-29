@@ -16,6 +16,7 @@
     "@mui/material": "latest",
     "@queuescope/contracts": "^0.0.0",
     "@tanstack/react-query": "latest",
+    "motion": "^15.0.3",
     "react": "latest",
     "react-dom": "latest",
     "react-hook-form": "latest",

@@ -15,17 +15,11 @@ import type {
   TaskDefinition,
   TaskResult,
 } from '@queuescope/contracts';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import type { CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { colors } from '../../theme';
 import './decision-diorama.css';
+import { IsometricReplay } from './IsometricReplay';
 import { stateAfterEvents, visibleIds } from './replay-state';
 
 function TaskToken({
@@ -43,27 +37,9 @@ function TaskToken({
       title={id}
       className={`diorama-parcel${highlighted ? ' diorama-parcel--selected' : ''}`}
       sx={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        minHeight: 38,
-        px: 1.15,
-        position: 'relative',
-        borderRadius: 1,
-        border: '1px solid #F3DEC2',
         borderLeft: `4px solid ${accent}`,
-        borderBottom: '5px solid #9A7154',
         bgcolor: highlighted ? '#F9E8BE' : '#E8C9A1',
-        color: colors.ink,
-        fontFamily: 'ui-monospace, monospace',
-        fontWeight: 750,
-        fontSize: 12,
-        boxShadow: highlighted
-          ? `0 0 0 2px ${accent}, 0 15px 26px rgba(231,224,145,.4)`
-          : '0 8px 0 rgba(79,48,30,.8), 0 16px 22px rgba(0,0,0,.32)',
-        maxWidth: '100%',
-        overflow: 'hidden',
-        textOverflow: 'ellipsis',
-        whiteSpace: 'nowrap',
+        boxShadow: highlighted ? `0 0 0 2px ${accent}` : undefined,
       }}
     >
       {id}
@@ -94,23 +70,8 @@ function TokenGroup({
           highlighted={id === pinned}
         />
       ))}
-      {hidden > 0 && (
-        <Typography
-          sx={{
-            fontFamily: 'ui-monospace, monospace',
-            fontSize: 12,
-            alignSelf: 'center',
-            color: '#D5E9D7',
-          }}
-        >
-          +{hidden} més
-        </Typography>
-      )}
-      {ids.length === 0 && (
-        <Typography variant="body2" sx={{ color: '#D5E9D7' }}>
-          Cap tasca
-        </Typography>
-      )}
+      {hidden > 0 && <span className="diorama-more">+{hidden} més</span>}
+      {ids.length === 0 && <span className="diorama-empty">Cap tasca</span>}
     </Stack>
   );
 }
@@ -163,15 +124,11 @@ export function DecisionScene({
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [index, setIndex] = useState(-1);
   const [playing, setPlaying] = useState(false);
+  const [animationPaused, setAnimationPaused] = useState(false);
   const [speed, setSpeed] = useState(950);
   const [sceneVisible, setSceneVisible] = useState(true);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const flightRef = useRef<{
-    id: string;
-    kind: ReplayEvent['kind'];
-    source: DOMRect;
-  } | null>(null);
-  const animationRef = useRef<Animation | null>(null);
+  const artWindowRef = useRef<HTMLDivElement>(null);
   const current = events[index];
   const next = events[index + 1];
   const state = stateAfterEvents(events, index);
@@ -199,69 +156,11 @@ export function DecisionScene({
   );
 
   const advance = useCallback(() => {
-    const event = events[index + 1];
-    if (!event) return;
-    animationRef.current?.cancel();
-    animationRef.current = null;
-    const source = Array.from(
-      sceneRef.current?.querySelectorAll<HTMLElement>('[data-task-id]') ?? [],
-    ).find((element) => element.dataset.taskId === event.taskId);
-    flightRef.current =
-      source && !reduceMotion
-        ? {
-            id: event.taskId,
-            kind: event.kind,
-            source: source.getBoundingClientRect(),
-          }
-        : null;
+    if (!events[index + 1]) return;
+    setAnimationPaused(false);
     setIndex(index + 1);
     onEventChange?.(index + 1);
-  }, [events, index, onEventChange, reduceMotion]);
-
-  useLayoutEffect(() => {
-    const flight = flightRef.current;
-    flightRef.current = null;
-    if (!flight || reduceMotion) return;
-    const target = Array.from(
-      sceneRef.current?.querySelectorAll<HTMLElement>('[data-task-id]') ?? [],
-    ).find((element) => element.dataset.taskId === flight.id);
-    if (!target || typeof target.animate !== 'function') return;
-    const destination = target.getBoundingClientRect();
-    const dx = flight.source.left - destination.left;
-    const dy = flight.source.top - destination.top;
-    const gate = sceneRef.current?.querySelector<HTMLElement>('.diorama-gate');
-    const gateRect = gate?.getBoundingClientRect();
-    const throughGate = flight.kind === 'dispatch' && gateRect;
-    animationRef.current = target.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(1.04)`, offset: 0 },
-        ...(throughGate
-          ? [
-              {
-                transform: `translate(${dx + 24}px, ${dy - 20}px) scale(1.08)`,
-                offset: 0.28,
-              },
-              {
-                transform: `translate(${gateRect.left + gateRect.width / 2 - destination.left}px, ${gateRect.top + gateRect.height / 2 - destination.top}px) scale(1.08)`,
-                offset: 0.64,
-              },
-            ]
-          : [
-              {
-                transform: `translate(${dx * 0.48}px, ${dy * 0.48 - 22}px) scale(1.08)`,
-                offset: 0.55,
-              },
-            ]),
-        { transform: 'translate(0, 0) scale(1)', offset: 1 },
-      ],
-      {
-        duration: Math.min(speed * 0.82, 900),
-        easing: 'cubic-bezier(.22,1,.36,1)',
-      },
-    );
-  }, [index, reduceMotion, speed]);
-
-  useEffect(() => () => animationRef.current?.cancel(), []);
+  }, [events, index, onEventChange]);
 
   useEffect(() => {
     const element = sceneRef.current;
@@ -274,9 +173,11 @@ export function DecisionScene({
   }, []);
 
   useEffect(() => {
-    if (!sceneVisible) animationRef.current?.pause();
-    else if (playing) animationRef.current?.play();
-  }, [playing, sceneVisible]);
+    const windowElement = artWindowRef.current;
+    if (!windowElement || windowElement.clientWidth >= 600) return;
+    windowElement.scrollLeft =
+      (windowElement.scrollWidth - windowElement.clientWidth) / 2;
+  }, []);
 
   useEffect(() => {
     if (!isPlaying || !sceneVisible) return;
@@ -327,11 +228,10 @@ export function DecisionScene({
             onClick={() => {
               if (isPlaying) {
                 setPlaying(false);
-                animationRef.current?.pause();
+                setAnimationPaused(true);
               } else {
-                animationRef.current?.play();
+                setAnimationPaused(false);
                 if (index === events.length - 1) {
-                  animationRef.current?.cancel();
                   setIndex(-1);
                   onEventChange?.(-1);
                 }
@@ -359,11 +259,9 @@ export function DecisionScene({
             variant="text"
             onClick={() => {
               setPlaying(false);
+              setAnimationPaused(false);
               setIndex(-1);
               onEventChange?.(-1);
-              flightRef.current = null;
-              animationRef.current?.cancel();
-              animationRef.current = null;
             }}
             disabled={index < 0}
           >
@@ -388,16 +286,7 @@ export function DecisionScene({
             esdeveniment cada vegada.
           </Typography>
         )}
-        <Box
-          role="status"
-          aria-live="polite"
-          sx={{
-            p: 1.5,
-            bgcolor: '#FFFFFF',
-            border: `1px solid ${colors.line}`,
-            borderRadius: 2,
-          }}
-        >
+        <Box role="status" aria-live="polite" className="diorama-event">
           <Typography
             sx={{
               color: colors.green,
@@ -433,326 +322,185 @@ export function DecisionScene({
           ref={sceneRef}
           className="diorama-stage"
           data-visible={sceneVisible}
-          style={{ '--diorama-accent': accent } as CSSProperties}
-          sx={{
-            p: { xs: 1.5, sm: 3 },
-            borderRadius: 3,
-            border: '1px solid #587965',
-            backgroundColor: '#10251E',
-            display: 'grid',
-            gap: { xs: 1, md: 1.5 },
-            alignItems: 'stretch',
-          }}
         >
-          <svg
-            className="diorama-installation"
-            viewBox="0 0 1200 480"
-            preserveAspectRatio="none"
-            aria-hidden="true"
+          <Box
+            ref={artWindowRef}
+            className="diorama-art-window"
+            tabIndex={0}
+            aria-label="Vista de la instal·lació. Desplaça't lateralment per veure tota la cinta"
           >
-            <defs>
-              <linearGradient id="replay-floor" x1="0" y1="0" x2="1" y2="1">
-                <stop stopColor="#466b55" />
-                <stop offset=".58" stopColor="#234b38" />
-                <stop offset="1" stopColor="#102c22" />
-              </linearGradient>
-              <linearGradient id="replay-belt" x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="#b6c8b3" />
-                <stop offset=".35" stopColor="#5e806a" />
-                <stop offset="1" stopColor="#213f30" />
-              </linearGradient>
-              <pattern
-                id="replay-rollers"
-                width="27"
-                height="27"
-                patternUnits="userSpaceOnUse"
-                patternTransform="rotate(-17)"
-              >
-                <rect width="27" height="27" fill="none" />
-                <path
-                  d="M1 0V27"
-                  stroke="#c9dac4"
-                  strokeOpacity=".42"
-                  strokeWidth="3"
-                />
-              </pattern>
-            </defs>
-            <path
-              d="M38 169 925 27 1182 215 295 431Z"
-              fill="url(#replay-floor)"
-              stroke="#73977b"
-              strokeWidth="3"
+            <IsometricReplay
+              events={events}
+              index={index}
+              taskIds={tasks.map((task) => task.id)}
+              workerIds={visibleWorkerIds}
+              accent={accent}
+              speed={speed}
+              paused={animationPaused}
+              visible={sceneVisible}
+              reduceMotion={reduceMotion}
             />
-            <path d="M295 431 1182 215 1182 244 295 461Z" fill="#0a2017" />
-            <path d="M38 169 295 431 295 461 38 198Z" fill="#173729" />
-            <path
-              d="M92 272 459 273 636 218 857 164 1091 259"
-              fill="none"
-              stroke="#081b14"
-              strokeWidth="88"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <path
-              d="M92 272 459 273 636 218 857 164 1091 259"
-              fill="none"
-              stroke="url(#replay-belt)"
-              strokeWidth="67"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <path
-              d="M92 272 459 273 636 218 857 164 1091 259"
-              fill="none"
-              stroke="url(#replay-rollers)"
-              strokeWidth="62"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            <path
-              d="M636 218 795 328"
-              fill="none"
-              stroke="#112a1e"
-              strokeWidth="74"
-              strokeLinecap="round"
-            />
-            <path
-              d="M636 218 795 328"
-              fill="none"
-              stroke="url(#replay-belt)"
-              strokeWidth="56"
-              strokeLinecap="round"
-            />
-            <path
-              d="M636 218 795 328"
-              fill="none"
-              stroke="url(#replay-rollers)"
-              strokeWidth="52"
-              strokeLinecap="round"
-            />
-            <path
-              d="M40 190 459 190 636 168 855 108 1090 195"
-              fill="none"
-              stroke="#acfac0"
-              strokeOpacity=".3"
-              strokeWidth="2"
-            />
-          </svg>
-          <Paper
-            component="section"
-            variant="outlined"
-            aria-label="Entrada de tasques"
-            className="diorama-zone diorama-zone--entry"
-            sx={{
-              p: 1.5,
-              minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.68)',
-              borderColor: '#6E9375',
-            }}
-          >
-            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
-              Entrada · {entering.length}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{ color: '#D5E9D7', display: 'block', mb: 1 }}
+          </Box>
+          <Typography className="diorama-scroll-hint">
+            Desplaça la maqueta lateralment per veure l'entrada i la sortida.
+          </Typography>
+          <Box className="diorama-overview">
+            <Paper
+              component="section"
+              variant="outlined"
+              aria-label="Entrada de tasques"
+              className="diorama-zone"
             >
-              Pendents d'arribar · fora de la cinta
-            </Typography>
-            <TokenGroup
-              ids={entering}
-              accent={colors.muted}
-              pinned={next?.kind === 'arrival' ? next.taskId : undefined}
-            />
-          </Paper>
-          <Paper
-            component="section"
-            variant="outlined"
-            aria-label="Cua de tasques"
-            className="diorama-zone diorama-zone--queue"
-            sx={{
-              p: 1.5,
-              minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.68)',
-              borderColor: '#A8D9A5',
-            }}
-          >
-            <Typography sx={{ fontWeight: 800, mb: 0.3, color: '#F4F7E9' }}>
-              En cua · {state.pending.length}
-            </Typography>
-            <Typography variant="caption" sx={{ color: '#D5E9D7' }}>
-              Ordre d'arribada visible
-            </Typography>
-            <Box sx={{ mt: 1 }}>
+              <Typography className="diorama-zone__title">
+                Entrada · {entering.length}
+              </Typography>
+              <Typography variant="caption" className="diorama-zone__hint">
+                Pendents d'arribar · fora de la cinta
+              </Typography>
+              <TokenGroup
+                ids={entering}
+                accent={colors.muted}
+                pinned={next?.kind === 'arrival' ? next.taskId : undefined}
+              />
+            </Paper>
+            <Paper
+              component="section"
+              variant="outlined"
+              aria-label="Cua de tasques"
+              className="diorama-zone"
+            >
+              <Typography className="diorama-zone__title">
+                En cua · {state.pending.length}
+              </Typography>
+              <Typography variant="caption" className="diorama-zone__hint">
+                Ordre d'arribada visible
+              </Typography>
               <TokenGroup
                 ids={state.pending}
                 accent={accent}
                 pinned={next?.kind === 'dispatch' ? next.taskId : undefined}
               />
+            </Paper>
+            <Box
+              className={`diorama-gate${current?.kind === 'dispatch' ? ' diorama-gate--active' : ''}`}
+              aria-label="Desviador de despatx"
+              sx={{ '--diorama-accent': accent }}
+            >
+              <Typography className="diorama-gate__label">DESPATX</Typography>
+              <Typography className="diorama-gate__route">
+                {current?.kind === 'dispatch'
+                  ? `→ ${current.workerId}`
+                  : 'Ruta al worker'}
+              </Typography>
             </Box>
-          </Paper>
-          <Box
-            className={`diorama-gate${current?.kind === 'dispatch' ? ' diorama-gate--active' : ''}`}
-            aria-label="Desviador de despatx"
-          >
-            <Box className="diorama-gate__light" aria-hidden="true" />
-            <Typography className="diorama-gate__label">DESPATX</Typography>
-            <Typography className="diorama-gate__route">
-              {current?.kind === 'dispatch'
-                ? `→ ${current.workerId}`
-                : 'Ruta al worker'}
-            </Typography>
-          </Box>
-          <Paper
-            component="section"
-            variant="outlined"
-            aria-label="Workers de la simulació"
-            className="diorama-zone diorama-zone--workers"
-            sx={{
-              p: 1.5,
-              minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.68)',
-              borderColor: '#6E9375',
-            }}
-          >
-            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
-              Workers
-            </Typography>
-            <Stack spacing={1}>
-              {visibleWorkerIds.map((workerId) => {
-                const taskId = state.active.get(workerId);
-                const result = taskId ? resultsById.get(taskId) : undefined;
-                const progress =
-                  result && current
-                    ? Math.max(
-                        0,
-                        Math.min(
-                          100,
-                          ((current.time - result.serviceStartTime) /
-                            (result.completionTime - result.serviceStartTime)) *
+            <Paper
+              component="section"
+              variant="outlined"
+              aria-label="Workers de la simulació"
+              className="diorama-zone diorama-zone--workers"
+            >
+              <Typography className="diorama-zone__title">Workers</Typography>
+              <Stack spacing={1}>
+                {visibleWorkerIds.map((workerId) => {
+                  const taskId = state.active.get(workerId);
+                  const result = taskId ? resultsById.get(taskId) : undefined;
+                  const progress =
+                    result && current
+                      ? Math.max(
+                          0,
+                          Math.min(
                             100,
-                        ),
-                      )
-                    : 0;
-                return (
-                  <Box
-                    key={workerId}
-                    className={`diorama-station${taskId ? ' diorama-station--working' : ''}`}
-                    sx={{
-                      p: 1.5,
-                      bgcolor: '#234733',
-                      border: `1px solid ${taskId ? '#A8D9A5' : '#6E9375'}`,
-                      borderRadius: 1.5,
-                      boxShadow: taskId
-                        ? '0 0 18px rgba(170,245,168,.14)'
-                        : 'none',
-                    }}
-                  >
-                    <Box className="diorama-operator" aria-hidden="true">
-                      <Box className="diorama-operator__head" />
-                      <Box className="diorama-operator__body" />
-                      <Box className="diorama-operator__arm" />
-                    </Box>
-                    <Stack
-                      direction="row"
-                      sx={{
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 1,
-                        position: 'relative',
-                        zIndex: 1,
-                      }}
+                            ((current.time - result.serviceStartTime) /
+                              (result.completionTime -
+                                result.serviceStartTime)) *
+                              100,
+                          ),
+                        )
+                      : 0;
+                  return (
+                    <Box
+                      key={workerId}
+                      className={`diorama-worker${taskId ? ' diorama-worker--busy' : ''}`}
                     >
-                      <Typography
-                        sx={{ fontSize: 12, fontWeight: 800, color: '#F4F7E9' }}
+                      <Stack
+                        direction="row"
+                        sx={{
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 1,
+                        }}
                       >
-                        {workerId}
-                      </Typography>
-                      {taskId ? (
-                        <TaskToken
-                          id={taskId}
-                          accent={accent}
-                          highlighted={
-                            current?.kind === 'dispatch' &&
-                            current.taskId === taskId
-                          }
-                        />
-                      ) : (
-                        <Typography variant="body2" sx={{ color: '#D5E9D7' }}>
-                          Lliure
+                        <Typography sx={{ fontSize: 12, fontWeight: 800 }}>
+                          {workerId}
                         </Typography>
+                        {taskId ? (
+                          <TaskToken
+                            id={taskId}
+                            accent={accent}
+                            highlighted={
+                              current?.kind === 'dispatch' &&
+                              current.taskId === taskId
+                            }
+                          />
+                        ) : (
+                          <Typography variant="body2">Lliure</Typography>
+                        )}
+                      </Stack>
+                      {taskId && result && (
+                        <Box sx={{ mt: 1 }}>
+                          <LinearProgress
+                            variant="determinate"
+                            value={progress}
+                            aria-label={`Progrés de ${taskId} a ${workerId}`}
+                            sx={{ height: 5, borderRadius: 3 }}
+                          />
+                          <Typography variant="caption">
+                            En servei · {Math.round(progress)} % del temps
+                            virtual
+                          </Typography>
+                        </Box>
                       )}
-                    </Stack>
-                    {taskId && result && (
-                      <Box sx={{ mt: 1 }}>
-                        <LinearProgress
-                          variant="determinate"
-                          value={progress}
-                          aria-label={`Progrés de ${taskId} a ${workerId}`}
-                          sx={{ height: 5, borderRadius: 3 }}
-                        />
-                        <Typography variant="caption" sx={{ color: '#D5E9D7' }}>
-                          En servei · {Math.round(progress)} % del temps virtual
-                        </Typography>
-                      </Box>
-                    )}
+                    </Box>
+                  );
+                })}
+                {remainingWorkerIds.length > 0 && (
+                  <Box component="details" className="diorama-more-workers">
+                    <Box component="summary">
+                      {remainingWorkerIds.length} workers més · consulta els
+                      estats
+                    </Box>
+                    <Box component="ul" sx={{ pl: 2, my: 1 }}>
+                      {remainingWorkerIds.map((workerId) => (
+                        <Box component="li" key={workerId}>
+                          {workerId} ·{' '}
+                          {state.active.get(workerId)
+                            ? `En servei: ${state.active.get(workerId)}`
+                            : 'Lliure'}
+                        </Box>
+                      ))}
+                    </Box>
                   </Box>
-                );
-              })}
-              {remainingWorkerIds.length > 0 && (
-                <Box
-                  component="details"
-                  sx={{
-                    color: '#D5E9D7',
-                    fontSize: 12,
-                    position: 'relative',
-                    zIndex: 1,
-                  }}
-                >
-                  <Box
-                    component="summary"
-                    sx={{ cursor: 'pointer', fontWeight: 700 }}
-                  >
-                    {remainingWorkerIds.length} workers més · consulta els
-                    estats
-                  </Box>
-                  <Box component="ul" sx={{ pl: 2, my: 1 }}>
-                    {remainingWorkerIds.map((workerId) => (
-                      <Box component="li" key={workerId}>
-                        {workerId} ·{' '}
-                        {state.active.get(workerId)
-                          ? `En servei: ${state.active.get(workerId)}`
-                          : 'Lliure'}
-                      </Box>
-                    ))}
-                  </Box>
-                </Box>
-              )}
-            </Stack>
-          </Paper>
-          <Paper
-            component="section"
-            variant="outlined"
-            aria-label="Tasques completades"
-            className="diorama-zone diorama-zone--exit"
-            sx={{
-              p: 1.5,
-              minHeight: 190,
-              bgcolor: 'rgba(13,42,29,.68)',
-              borderColor: '#6E9375',
-            }}
-          >
-            <Typography sx={{ fontWeight: 800, mb: 1, color: '#F4F7E9' }}>
-              Acabades · {state.completed.length}
-            </Typography>
-            <TokenGroup
-              ids={state.completed}
-              accent={colors.green}
-              pinned={
-                current?.kind === 'completion' ? current.taskId : undefined
-              }
-            />
-          </Paper>
+                )}
+              </Stack>
+            </Paper>
+            <Paper
+              component="section"
+              variant="outlined"
+              aria-label="Tasques completades"
+              className="diorama-zone"
+            >
+              <Typography className="diorama-zone__title">
+                Acabades · {state.completed.length}
+              </Typography>
+              <TokenGroup
+                ids={state.completed}
+                accent={colors.green}
+                pinned={
+                  current?.kind === 'completion' ? current.taskId : undefined
+                }
+              />
+            </Paper>
+          </Box>
         </Box>
         <Typography variant="body2" color="text.secondary">
           La cua mostra fins a sis identificadors i resumeix la resta. Si la
