@@ -13,3 +13,13 @@ El model admet fins a 64 workers. El diorama mostra els tres primers i afegeix e
 Per veure una diferència, compara `docs/examples/comparison-scenario.json`. Quan `task-a` acaba al tick 4, FIFO despatxa `task-b` i prioritat estricta despatxa `task-c`. La línia temporal i el diorama utilitzen el mateix esdeveniment actiu. Els resultats agregats continuen sent els de la comparació persistent.
 
 Les captures `docs/demo/diorama-fifo.png` i `docs/demo/diorama-priority.png` mostren el mateix tick 4 i esdeveniment 6 amb la càrrega indicada. `docs/demo/diorama-mobile-scene.png` mostra la zona de cua, el desviador i el worker en una amplada de 390 píxels.
+
+## Iteració 9g · instal·lació connectada
+
+La portada aporta la base en perspectiva, les cintes amb metall mat, els tons verds i el contrast entre les caixes càlides i el terra fosc. El replay utilitza una geometria SVG pròpia com a fons d'una sola instal·lació. Entrada, cua, desviador, estacions i sortida comparteixen aquest enquadrament. Els identificadors, els estats i els controls continuen en HTML per conservar la lectura i l'accés amb teclat.
+
+La solució continua sent 2.5D. El prototip no necessita WebGL ni un bucle de renderització. Les caixes canvien de lloc segons l'esdeveniment desat i una animació de posició les porta a la nova zona. El despatx passa per un punt de sortida lateral i pel desviador, de manera que també es pot seguir una caixa situada darrere d'altres. La càmera és fixa. La durada del moviment és visual i no modifica el tick, la decisió ni les mètriques. En sortir de la pantalla es pausa la reproducció automàtica i el gest dels operaris.
+
+La preferència de moviment reduït elimina els desplaçaments i conserva reproducció, pausa, avanç d'un esdeveniment, reinici i velocitat visual. Les tasques futures s'indiquen com a pendents d'arribar i fora de la cinta. La cua manté l'ordre d'arribada. Si hi ha massa caixes o workers, la síntesi textual conserva el destí del despatx i el recompte. Les comparacions antigues sense traça mantenen la línia temporal i expliquen per què no es pot reconstruir el despatx.
+
+El cas de `docs/examples/comparison-scenario.json` permet comprovar la diferència: al tick 4, FIFO tria `task-b` i prioritat estricta tria `task-c`. Els dos despatxos van a `worker-1`. El motiu de selecció i les candidatures provenen de les traces respectives.

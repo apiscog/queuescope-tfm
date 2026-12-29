@@ -360,6 +360,10 @@ describe('línia temporal de tasques', () => {
     expect(within(queue).getByText('+2 més')).toBeTruthy();
     fireEvent.click(next);
     expect(screen.getByText(/Prioritat inicial més alta \(8\)/)).toBeTruthy();
+    expect(screen.getByText('→ worker-1')).toBeTruthy();
+    expect(document.querySelectorAll('[data-task-id="task-8"]')).toHaveLength(
+      1,
+    );
     expect(
       within(
         screen.getByRole('region', { name: 'Workers de la simulació' }),
@@ -462,7 +466,10 @@ describe('línia temporal de tasques', () => {
       />,
     );
 
-    expect(screen.queryByRole('button', { name: 'Reprodueix' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reprodueix' })).toBeTruthy();
+    expect(
+      screen.getByText(/Moviment reduït: els canvis són immediats/),
+    ).toBeTruthy();
     for (let index = 0; index < 3; index += 1) {
       fireEvent.click(
         screen.getByRole('button', { name: 'Avança un esdeveniment' }),

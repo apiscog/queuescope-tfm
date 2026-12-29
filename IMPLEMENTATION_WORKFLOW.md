@@ -551,6 +551,26 @@ Criteris de sortida:
 - Les proves web, el lint, els tipus i la compilació passen.
 - Els dos recorreguts i els límits pendents queden documentats.
 
+### Bloc complementari 9g. Instal·lació connectada del replay
+
+Objectiu: convertir el diorama de resultats en una instal·lació contínua amb una decisió de despatx fàcil de seguir, sense alterar la traça desada.
+
+Tasques:
+
+- Recuperar de la portada la perspectiva, els materials i els colors de la cinta i les caixes.
+- Situar entrada, cua, desviador, workers i sortida en un sol enquadrament.
+- Fer visible la caixa triada, el motiu registrat i el worker de destí durant el despatx.
+- Mantenir l'ordre d'arribada de la cua i els estats de les tasques sense duplicats.
+- Conservar controls, línia temporal, moviment reduït i informació de comparacions antigues.
+- Comprovar escriptori, mòbil i una càrrega on FIFO i prioritat estricta triïn tasques diferents.
+
+Criteris de sortida:
+
+- Cada canvi visual segueix un esdeveniment desat i la línia temporal marca el mateix pas.
+- La caixa triada és visible encara que la cua sigui llarga i el worker de destí es pot identificar.
+- Pausa, avanç, reinici i canvi de política mantenen una vista coherent.
+- Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el resultat.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.
