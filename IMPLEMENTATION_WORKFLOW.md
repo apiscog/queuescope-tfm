@@ -571,6 +571,24 @@ Criteris de sortida:
 - Pausa, avanç, reinici i canvi de política mantenen una vista coherent.
 - Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el resultat.
 
+### Bloc complementari 9h. Escena isomètrica del replay
+
+Objectiu: fer que el recorregut d'una tasca es pugui seguir dins d'una mateixa maqueta sense modificar les decisions del motor.
+
+Tasques:
+
+- Projectar les posicions d'entrada, cua, desviador, workers i sortida en un SVG isomètric.
+- Animar amb Motion la caixa afectada per cada esdeveniment desat i mantenir els identificadors i estats en HTML.
+- Conservar la pausa, l'avanç d'un esdeveniment, el reinici, el canvi de política i el moviment reduït.
+- Comprovar una decisió diferent entre FIFO i prioritat estricta, una cua llarga, diversos workers i l'enquadrament mòbil.
+
+Criteris de sortida:
+
+- La caixa seleccionada recorre el desviador fins al worker registrat, sense duplicats.
+- El motiu, el tick i la línia temporal continuen vinculats al mateix esdeveniment.
+- La instal·lació i els resums textuals són llegibles en escriptori i mòbil.
+- Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el resultat abans d'integrar la branca.
+
 ### Fase 10. Documentación y material de entrega
 
 Objetivo: asegurar que el producto pueda evaluarse y reproducirse.
