@@ -34,6 +34,6 @@ Fonts: [servei de comparacions](../../apps/api/src/comparisons/comparisons.servi
 
 ## Presentació del replay
 
-La instal·lació visual utilitza SVG, HTML i CSS en perspectiva 2.5D. El seu estat surt de la traça guardada i es reconstrueix amb una funció pura. Els temporitzadors i les animacions només controlen la presentació. Aquesta opció conserva les etiquetes llegibles, l'accés amb teclat i el comportament sense WebGL. No afegeix física al model de simulació ni modifica ticks o mètriques.
+La instal·lació visual utilitza SVG en perspectiva 2.5D, amb controls i resums en HTML. Una funció pura reconstrueix l'estat a partir de la traça guardada. Motion interpola la posició de la caixa, la fase de la cinta i el pols del llum d'entrada amb un únic progrés visual. Aquesta opció conserva les etiquetes llegibles, l'accés amb teclat i el comportament sense WebGL. El motor conserva la responsabilitat sobre els ticks, els despatxos i les mètriques.
 
 Fonts: [reconstrucció del replay](../../apps/web/src/features/comparisons/replay-state.ts), [escena](../../apps/web/src/features/comparisons/DecisionScene.tsx) i [document del diorama](results-diorama.md).

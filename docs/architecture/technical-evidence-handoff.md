@@ -4,7 +4,18 @@
 
 Aquest document traspassa fonts i resultats verificables a l'agent que treballa en el repositori de la memòria. No és un capítol de la memòria, una presentació ni un guió de vídeo. El comentari del professor sobre la PAC3 demana evidenciar millor la complexitat tècnica real del motor, la gestió d'esdeveniments discrets i les decisions d'arquitectura. Totes les càrregues descrites són sintètiques. Els ticks són temps virtual i no mesuren la latència del servidor.
 
-El dossier s'ha preparat a partir de la branca feature/pac4-technical-evidence, creada després d'integrar el diorama connectat a main. Abans d'emprar-lo en un lliurament final, cal identificar el commit exacte del producte i comprovar que les figures i els resultats corresponen a aquella versió.
+La referència de producte d'aquest traspàs és el commit `b8e4e65` de `main`, que integra la cinta animada i el refinament de l'entrada del diorama. Els exemples del motor documentats en aquest dossier provenen de la verificació anterior amb la versió 0.4.0. Abans del lliurament final, cal fixar el commit que s'avaluarà i comprovar que les figures i els resultats corresponen a aquella versió.
+
+## Materials per al traspàs
+
+- Llegiu primer aquest dossier i [el registre de decisions](decisions.md) per preparar l'explicació del motor, l'ordre dels esdeveniments i les fronteres d'arquitectura.
+- Consulteu [el workflow](../../IMPLEMENTATION_WORKFLOW.md) per reconstruir les fases, [AGENTS.md](../../AGENTS.md) per recuperar l'abast i [el README](../../README.md) per comprovar les instruccions d'arrencada. El workflow és un pla amb criteris de sortida. L'evidència concreta figura als documents d'arquitectura, al codi i a les proves.
+- Porteu el directori `docs/architecture/` complet i els [exemples sintètics](../examples/). Conserveu una referència al repositori de producte al commit indicat. Els enllaços relatius a `apps/` i `packages/` s'han d'obrir allí si només es copien els documents.
+- Per explicar la vista actual, consulteu [el diorama de resultats](results-diorama.md). La portada utilitza [una demostració il·lustrativa](home-laboratory.md), mentre que el replay de resultats reconstrueix una traça desada. Les captures versionades del diorama il·lustren etapes anteriors. Genereu captures del commit final si la memòria ha de mostrar l'arc i la cinta actuals.
+
+## Comprovacions de tancament
+
+El traspàs tècnic permet continuar la memòria. Per tancar el producte i el material de lliurament, queda per registrar una verificació del flux públic amb el commit final, repetir l'arrencada des d'un checkout net i comprovar la correspondència entre el codi empaquetat, el desplegament i les figures. El ZIP i el vídeo final tenen els seus criteris al workflow. En revisar el vídeo, comproveu que la narració se sent sencera, tal com indica el retorn de la PAC3.
 
 ## Mapa del sistema i de les fonts
 

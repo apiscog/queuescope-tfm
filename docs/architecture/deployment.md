@@ -43,4 +43,6 @@ La [documentació de Render Free](https://render.com/docs/free) indica que un se
 
 La [documentació de Vercel per a Vite](https://vercel.com/docs/frameworks/frontend/vite) requereix una reescriptura per a les rutes directes d'una SPA. La [documentació de Prisma amb Neon](https://docs.prisma.io/docs/orm/v6/overview/databases/neon) recomana separar la connexió agrupada d'execució de la connexió directa de migracions.
 
-Les condicions dels plans gratuïts s'han consultat el 2 de desembre de 2026. Cal tornar-les a comprovar abans de la gravació. Encara resten pendents la validació amb els serveis reals, la revisió del paquet inicial del frontend i la prova d'una segona arrencada des d'un checkout net.
+La primera posada en marxa va permetre obrir la web de Vercel i carregar el llistat d'escenaris a través de l'API de Render. En aquella comprovació es va corregir la configuració de l'origen permès. Per tancar el lliurament, cal identificar el commit desplegat i registrar una prova pública completa, des de la creació fins a la reobertura d'una comparació. També queda per comprovar l'arrencada des d'un checkout net.
+
+Les condicions dels plans gratuïts s'han consultat el 2 de desembre de 2026. Cal tornar-les a comprovar abans de la gravació.

@@ -39,6 +39,8 @@ El replay presenta els esdeveniments en un diorama amb cinta, desviador i estaci
 
 El frontend agrupa el codi per funcionalitat a `apps/web/src/features`. `docs/architecture/frontend-boundaries.md` descriu els dos recorreguts principals i les fronteres entre UI, adaptadors HTTP, contractes i motor.
 
+El [dossier d'evidències tècniques](docs/architecture/technical-evidence-handoff.md) recull els documents, exemples i referències de codi per al traspàs a la memòria.
+
 | Servei         | Adreça                       |
 | -------------- | ---------------------------- |
 | Web            | http://localhost:5173        |
@@ -68,7 +70,7 @@ apps/
 packages/
   simulation-engine/      Motor TypeScript independent
   contracts/              Contractes compartits
-docs/                     Arquitectura, guia i guió de demostració
+docs/                     Arquitectura, exemples i captures de la demostració
 infra/                    Configuració d'infraestructura
 scripts/                  Automatitzacions reproduïbles
 ```
@@ -79,17 +81,17 @@ scripts/                  Automatitzacions reproduïbles
 
 ## Progrés
 
-| Fase                       | Estat      | Evidència                                                                                  | Bloquejos | Pròxima acció                             |
-| -------------------------- | ---------- | ------------------------------------------------------------------------------------------ | --------- | ----------------------------------------- |
-| 0. Inicialització          | Completada | Instal·lació, format, lint, typecheck, tests, build, Compose i endpoints mínims verificats |           |                                           |
-| 1. Domini                  | Completada | Contractes Zod, regles documentades, exemples JSON i proves automatitzades                 |           |                                           |
-| 2. Motor FIFO              | Completada | Temps virtual, cua d'esdeveniments, FIFO i 13 proves del motor                             |           |                                           |
-| 3. Polítiques              | Completada | Prioritat estricta, envelliment, factoria i 35 proves del motor                            |           |                                           |
-| 4. Generador i mètriques   | Completada | Generació amb llavor, mètriques agregades, 58 proves del motor i 11 de contractes          |           |                                           |
-| 5. API i persistència      | Completada | Escenaris, comparacions, previsualització, migracions i persistència verificats            |           |                                           |
-| 6. Interfície funcional    | Completada | Flux web de creació, previsualització, comparació i recuperació verificat                  |           |                                           |
-| 7. Visualització           | Completada | Dos gràfics interpretables verificats amb les taules de valors exactes                     |           |                                           |
-| 8. Identitat visual        | Completada | Marca, quatre rutes, línia temporal, reproducció i revisió mòbil verificades               |           |                                           |
-| 9. Qualitat i desplegament | En curs    | Configuració versionada i avís de reactivació preparats                                    |           | Provar l'entorn net i els serveis públics |
-| 10. Entrega                | Pendent    |                                                                                            |           |                                           |
-| 11. Vídeo                  | Pendent    |                                                                                            |           |                                           |
+| Fase                       | Estat      | Evidència                                                                                  | Bloquejos | Pròxima acció                              |
+| -------------------------- | ---------- | ------------------------------------------------------------------------------------------ | --------- | ------------------------------------------ |
+| 0. Inicialització          | Completada | Instal·lació, format, lint, typecheck, tests, build, Compose i endpoints mínims verificats |           |                                            |
+| 1. Domini                  | Completada | Contractes Zod, regles documentades, exemples JSON i proves automatitzades                 |           |                                            |
+| 2. Motor FIFO              | Completada | Temps virtual, cua d'esdeveniments, FIFO i 13 proves del motor                             |           |                                            |
+| 3. Polítiques              | Completada | Prioritat estricta, envelliment, factoria i 35 proves del motor                            |           |                                            |
+| 4. Generador i mètriques   | Completada | Generació amb llavor, mètriques agregades, 58 proves del motor i 11 de contractes          |           |                                            |
+| 5. API i persistència      | Completada | Escenaris, comparacions, previsualització, migracions i persistència verificats            |           |                                            |
+| 6. Interfície funcional    | Completada | Flux web de creació, previsualització, comparació i recuperació verificat                  |           |                                            |
+| 7. Visualització           | Completada | Dos gràfics interpretables verificats amb les taules de valors exactes                     |           |                                            |
+| 8. Identitat visual        | Completada | Marca, quatre rutes, línia temporal, reproducció i revisió mòbil verificades               |           |                                            |
+| 9. Qualitat i desplegament | En curs    | Primera connexió pública entre Vercel i Render verificada                                  |           | Verificar el flux final i l'arrencada neta |
+| 10. Entrega                | Pendent    |                                                                                            |           |                                            |
+| 11. Vídeo                  | Pendent    |                                                                                            |           |                                            |

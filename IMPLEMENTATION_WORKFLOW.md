@@ -581,11 +581,13 @@ Tasques:
 - Animar amb Motion la caixa afectada per cada esdeveniment desat i mantenir els identificadors i estats en HTML.
 - Conservar la pausa, l'avanç d'un esdeveniment, el reinici, el canvi de política i el moviment reduït.
 - Comprovar una decisió diferent entre FIFO i prioritat estricta, una cua llarga, diversos workers i l'enquadrament mòbil.
+- Integrar rampa, arc i cinta sobre el mateix eix. Coordinar l'arribada de la caixa, el pols de l'arc i el moviment de la cinta.
 
 Criteris de sortida:
 
 - La caixa seleccionada recorre el desviador fins al worker registrat, sense duplicats.
 - El motiu, el tick i la línia temporal continuen vinculats al mateix esdeveniment.
+- La pausa conserva la posició de la caixa, la fase de la cinta i la llum d'entrada. Amb moviment reduït, l'estat canvia de manera immediata.
 - La instal·lació i els resums textuals són llegibles en escriptori i mòbil.
 - Format, lint, tipus, proves i compilació passen. L'usuari revisa manualment el resultat abans d'integrar la branca.
 
