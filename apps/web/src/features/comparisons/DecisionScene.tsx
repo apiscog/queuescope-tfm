@@ -332,7 +332,6 @@ export function DecisionScene({
             <IsometricReplay
               events={events}
               index={index}
-              taskIds={tasks.map((task) => task.id)}
               workerIds={visibleWorkerIds}
               accent={accent}
               speed={speed}

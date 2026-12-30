@@ -43,12 +43,11 @@ function dispatch(
 
 describe('trajecte isomètric derivat de la traça', () => {
   it('despatxa task-b amb FIFO i task-c amb prioritat estricta al mateix worker', () => {
-    const taskIds = ['task-a', 'task-b', 'task-c'];
     const workers = ['worker-1'];
     const fifo = [...arrivals, dispatch('task-b', 'fifo')];
     const priority = [...arrivals, dispatch('task-c', 'strict-priority')];
-    const fifoPath = transitionPoints(fifo, 5, taskIds, workers);
-    const priorityPath = transitionPoints(priority, 5, taskIds, workers);
+    const fifoPath = transitionPoints(fifo, 5, workers);
+    const priorityPath = transitionPoints(priority, 5, workers);
 
     expect(fifoPath).not.toBeNull();
     expect(priorityPath).not.toBeNull();
@@ -82,23 +81,49 @@ describe('trajecte isomètric derivat de la traça', () => {
     const workers = ['worker-1', 'worker-2', 'worker-3', 'worker-8'];
     const queued = scenePositions(
       stateAfterEvents(events, 8),
-      taskIds,
       workers,
-      'task-9',
+      events[8],
+      events[9],
     );
-    const dispatched = scenePositions(
-      stateAfterEvents(events, 9),
-      taskIds,
-      workers,
-    );
+    const dispatched = scenePositions(stateAfterEvents(events, 9), workers);
 
     expect(queued.has('task-9')).toBe(true);
-    expect(transitionPoints(events, 9, taskIds, workers)?.from).toEqual(
+    expect(transitionPoints(events, 9, workers)?.from).toEqual(
       queued.get('task-9'),
     );
-    expect(transitionPoints(events, 9, taskIds, workers)?.to).toEqual(
+    expect(transitionPoints(events, 9, workers)?.to).toEqual(
       dispatched.get('task-9'),
     );
     expect(dispatched.has('task-9')).toBe(true);
+  });
+
+  it('reserva espai per a una arribada i un despatx diferents en una cua llarga', () => {
+    const workers = ['worker-1'];
+    const events: ReplayEvent[] = Array.from({ length: 8 }, (_, sequence) => ({
+      sequence,
+      time: 0,
+      kind: 'arrival',
+      taskId: `task-${sequence}`,
+    }));
+    events.push({
+      ...dispatch('task-6', 'strict-priority'),
+      sequence: 8,
+      time: 0,
+    });
+
+    const beforeDispatch = scenePositions(
+      stateAfterEvents(events, 7),
+      workers,
+      events[7],
+      events[8],
+    );
+    const arrival = transitionPoints(events, 7, workers);
+
+    expect([...beforeDispatch.keys()].slice(-2)).toEqual(['task-6', 'task-7']);
+    expect(beforeDispatch.size).toBe(6);
+    expect(arrival?.to).toEqual(beforeDispatch.get('task-7'));
+    expect(transitionPoints(events, 8, workers)?.from).toEqual(
+      beforeDispatch.get('task-6'),
+    );
   });
 });

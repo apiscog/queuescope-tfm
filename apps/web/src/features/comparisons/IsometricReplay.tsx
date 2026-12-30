@@ -3,7 +3,12 @@ import { animate } from 'motion';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
 import {
+  entryParcelPoint,
+  entryLaneY,
+  entryPoint,
+  entryRampFoot,
   exitPoint,
+  exitRampStart,
   project,
   scenePositions,
   transitionPoints,
@@ -11,11 +16,26 @@ import {
   type Point,
 } from './isometric-replay-layout';
 import { stateAfterEvents } from './replay-state';
+import {
+  ReplayCable,
+  ReplayEntryArch,
+  ReplayPlatform,
+  ReplayRamp,
+} from './ReplayScenery';
 
 type Playback = { pause: () => void; play: () => void; cancel: () => void };
 
+const beltPitch = 18;
+
 function line(points: Point[]): string {
   return points.map((point) => `${point.x},${point.y}`).join(' ');
+}
+
+function interpolatePoint(from: Point, to: Point, progress: number): Point {
+  return {
+    x: from.x + (to.x - from.x) * progress,
+    y: from.y + (to.y - from.y) * progress,
+  };
 }
 
 function Parcel({ id, selected }: { id: string; selected: boolean }) {
@@ -90,8 +110,8 @@ function Station({
         />
       </g>
       <text
-        x="0"
-        y="64"
+        x="36"
+        y="56"
         textAnchor="middle"
         fill="#F1F4E9"
         fontSize="13"
@@ -100,8 +120,8 @@ function Station({
         {id}
       </text>
       <text
-        x="0"
-        y="80"
+        x="36"
+        y="71"
         textAnchor="middle"
         fill={active ? '#C3F4C8' : '#C7D9C6'}
         fontSize="11"
@@ -115,7 +135,6 @@ function Station({
 export function IsometricReplay({
   events,
   index,
-  taskIds,
   workerIds,
   accent,
   speed,
@@ -125,7 +144,6 @@ export function IsometricReplay({
 }: {
   events: ReplayEvent[];
   index: number;
-  taskIds: string[];
   workerIds: string[];
   accent: string;
   speed: number;
@@ -134,6 +152,9 @@ export function IsometricReplay({
   reduceMotion: boolean;
 }) {
   const sceneRef = useRef<SVGSVGElement>(null);
+  const slatsRef = useRef<SVGGElement>(null);
+  const entryLightRef = useRef<SVGGElement>(null);
+  const beltOffsetRef = useRef(0);
   const playbackRef = useRef<Playback | null>(null);
   const speedRef = useRef(speed);
   const visibleRef = useRef(visible);
@@ -142,54 +163,103 @@ export function IsometricReplay({
   visibleRef.current = visible;
   pausedRef.current = paused;
   const workerKey = workerIds.join('|');
-  const taskKey = taskIds.join('|');
   const stableWorkers = useMemo(() => workerIds, [workerKey]);
-  const stableTasks = useMemo(() => taskIds, [taskKey]);
   const state = useMemo(() => stateAfterEvents(events, index), [events, index]);
   const current = events[index];
   const next = events[index + 1];
   const positions = useMemo(
-    () =>
-      scenePositions(
-        state,
-        stableTasks,
-        stableWorkers,
-        next?.kind === 'dispatch' ? next.taskId : undefined,
-        next?.kind === 'arrival' ? next.taskId : undefined,
-      ),
-    [state, stableTasks, stableWorkers, next],
+    () => scenePositions(state, stableWorkers, current, next),
+    [state, stableWorkers, current, next],
   );
   const transition = useMemo(
-    () => transitionPoints(events, index, stableTasks, stableWorkers),
-    [events, index, stableTasks, stableWorkers],
+    () => transitionPoints(events, index, stableWorkers),
+    [events, index, stableWorkers],
   );
 
   useLayoutEffect(() => {
     playbackRef.current?.cancel();
     playbackRef.current = null;
+    const slats = slatsRef.current;
+    if (index < 0) {
+      beltOffsetRef.current = 0;
+      slats?.setAttribute('stroke-dashoffset', '0');
+    }
     if (!current || !transition || reduceMotion || !visibleRef.current) return;
     const parcel = Array.from(
       sceneRef.current?.querySelectorAll<SVGGElement>('[data-scene-task-id]') ??
         [],
     ).find((element) => element.dataset.sceneTaskId === current.taskId);
     if (!parcel) return;
-    parcel.style.transform = `translate(${transition.from.x}px, ${transition.from.y}px)`;
+    const { from, via, to } = transition;
+    const arriving = current.kind === 'arrival';
+    const entryLight = entryLightRef.current;
+    const landingProgress = 0.3;
+    const crossingProgress = 0.62;
+    const initialOffset = beltOffsetRef.current;
+    const beltEnd = current.kind === 'dispatch' ? via : to;
+    const beltStart = arriving ? entryParcelPoint : from;
+    const beltDistance =
+      current.kind === 'completion'
+        ? 0
+        : Math.hypot(beltEnd.x - beltStart.x, beltEnd.y - beltStart.y);
+    const moveBelt = (progress: number) => {
+      if (beltDistance === 0) return;
+      beltOffsetRef.current =
+        (initialOffset - beltDistance * progress) % beltPitch;
+      slats?.setAttribute('stroke-dashoffset', String(beltOffsetRef.current));
+    };
+    const move = (progress: number) => {
+      let position: Point;
+      if (arriving) {
+        const rampProgress =
+          (progress - landingProgress) / (crossingProgress - landingProgress);
+        const beltProgress = Math.max(
+          0,
+          (progress - crossingProgress) / (1 - crossingProgress),
+        );
+        if (progress < landingProgress) {
+          position = interpolatePoint(from, via, progress / landingProgress);
+        } else if (progress < crossingProgress) {
+          position = interpolatePoint(via, entryParcelPoint, rampProgress);
+        } else {
+          position = interpolatePoint(entryParcelPoint, to, beltProgress);
+        }
+        parcel.style.opacity = String(Math.min(1, progress / landingProgress));
+        const sinceCrossing = progress - crossingProgress;
+        const flash = Math.max(
+          0,
+          Math.min(1, 1 + sinceCrossing / 0.12, (0.28 - sinceCrossing) / 0.2),
+        );
+        entryLight?.setAttribute('opacity', String(flash));
+        moveBelt(beltProgress);
+      } else {
+        position =
+          progress <= 0.5
+            ? interpolatePoint(from, via, progress * 2)
+            : interpolatePoint(via, to, (progress - 0.5) * 2);
+        moveBelt(Math.min(progress * 2, 1));
+      }
+      parcel.style.transform = `translate(${position.x}px, ${position.y}px)`;
+    };
+    move(0);
     const duration = Math.min(speedRef.current * 0.82, 900) / 1000;
     const playback = animate(
-      parcel,
+      0,
+      arriving ? [0, landingProgress, crossingProgress, 1] : [0, 0.5, 1],
       {
-        x: [transition.from.x, transition.via.x, transition.to.x],
-        y: [transition.from.y, transition.via.y, transition.to.y],
+        duration,
+        times: arriving ? [0, 0.29, 0.64, 1] : [0, 0.52, 1],
+        ease: arriving ? ['easeOut', 'linear', 'easeOut'] : 'easeInOut',
+        onUpdate: move,
       },
-      { duration, times: [0, 0.52, 1], ease: 'easeInOut' },
     );
     playbackRef.current = playback;
     if (pausedRef.current) playback.pause();
     return () => {
       playback.cancel();
       parcel.style.removeProperty('transform');
-      parcel.style.removeProperty('transform-origin');
-      parcel.style.removeProperty('transform-box');
+      parcel.style.removeProperty('opacity');
+      entryLight?.setAttribute('opacity', '0');
       playbackRef.current = null;
     };
   }, [current, transition, reduceMotion, index]);
@@ -200,16 +270,15 @@ export function IsometricReplay({
     else playbackRef.current.play();
   }, [paused, visible]);
 
-  const floor = [
-    project({ x: 0, y: 0 }),
-    project({ x: 14, y: 0 }),
-    project({ x: 14, y: 8 }),
-    project({ x: 0, y: 8 }),
-  ];
-  const entry = project({ x: 0.2, y: 5.4 });
-  const queueStart = project({ x: 2, y: 5 });
-  const queueEnd = project({ x: 5.9, y: 5 });
   const gateBase = project({ x: 7, y: 4 });
+  // El perfil transversal de la cinta comparteix els extrems de la rampa.
+  const beltUnit = Math.hypot(52, 23);
+  const belt = line([
+    { x: 0, y: 0 },
+    { x: (5.9 - 0.2) * beltUnit, y: 0 },
+    { x: (7 - 0.2) * beltUnit, y: (4 - entryLaneY) * 52 },
+  ]);
+  const beltTransform = `matrix(${52 / beltUnit} ${-23 / beltUnit} ${38 / 52} ${21 / 52} ${entryPoint.x} ${entryPoint.y})`;
   const routeTarget =
     current?.kind === 'dispatch' ? stableWorkers.indexOf(current.workerId) : -1;
 
@@ -223,28 +292,15 @@ export function IsometricReplay({
     >
       <defs>
         <linearGradient id="iso-floor" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#466A55" />
-          <stop offset=".6" stopColor="#294B3B" />
-          <stop offset="1" stopColor="#173B2D" />
+          <stop stopColor="#48595E" />
+          <stop offset=".58" stopColor="#34464C" />
+          <stop offset="1" stopColor="#283A40" />
         </linearGradient>
         <linearGradient id="iso-belt" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#A7C0A5" />
-          <stop offset=".5" stopColor="#5D8069" />
-          <stop offset="1" stopColor="#254433" />
+          <stop stopColor="#A2B6A9" />
+          <stop offset=".48" stopColor="#6D887A" />
+          <stop offset="1" stopColor="#526C60" />
         </linearGradient>
-        <pattern
-          id="iso-rollers"
-          width="19"
-          height="19"
-          patternUnits="userSpaceOnUse"
-        >
-          <path
-            d="M1 0V19"
-            stroke="#E5EACF"
-            strokeOpacity=".42"
-            strokeWidth="3"
-          />
-        </pattern>
       </defs>
       <ellipse
         cx="650"
@@ -254,57 +310,83 @@ export function IsometricReplay({
         fill="#071A11"
         opacity=".4"
       />
-      <polygon
-        points={line(floor)}
-        fill="url(#iso-floor)"
-        stroke="#80A586"
-        strokeWidth="3"
+      <ReplayPlatform />
+      <ReplayRamp from={entryRampFoot} to={entryPoint} raised />
+      <ReplayCable
+        vertices={[
+          project({ x: 0.45, y: 6.05 }),
+          project({ x: 0.95, y: 6.3 }),
+          project({ x: 5.95, y: 6.3 }),
+          project({ x: 6.55, y: 5.7 }),
+          project({ x: 6.55, y: 4.8 }),
+          gateBase,
+        ]}
       />
-      <path
-        d={`M${floor[3]!.x} ${floor[3]!.y} ${floor[2]!.x} ${floor[2]!.y}v27L${floor[3]!.x} ${floor[3]!.y + 27}Z`}
-        fill="#102B20"
-      />
-      {Array.from({ length: 8 }, (_, index) => (
+      <g transform={beltTransform}>
         <polyline
-          key={`tile-${index}`}
-          points={line([
-            project({ x: index * 2, y: 0 }),
-            project({ x: index * 2, y: 8 }),
-          ])}
+          points={belt}
           fill="none"
-          stroke="#BBD2B5"
-          strokeOpacity=".1"
+          stroke="#091C15"
+          strokeWidth="56"
+          strokeLinejoin="round"
+          transform="translate(2 5)"
         />
-      ))}
-      <polyline
-        points={line([entry, queueStart, queueEnd, gateBase])}
-        fill="none"
-        stroke="#10291D"
-        strokeWidth="56"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polyline
-        points={line([entry, queueStart, queueEnd, gateBase])}
-        fill="none"
-        stroke="url(#iso-belt)"
-        strokeWidth="42"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <polyline
-        points={line([entry, queueStart, queueEnd, gateBase])}
-        fill="none"
-        stroke="url(#iso-rollers)"
-        strokeWidth="36"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        <polyline
+          points={belt}
+          fill="none"
+          stroke="#527166"
+          strokeWidth="52"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points={belt}
+          fill="none"
+          stroke="#172E27"
+          strokeWidth="44"
+          strokeLinejoin="round"
+        />
+        <g ref={slatsRef} fill="none" strokeLinejoin="round">
+          <polyline
+            points={belt}
+            stroke="#39544B"
+            strokeWidth="40"
+            strokeDasharray={`14 ${beltPitch - 14}`}
+          />
+          <polyline
+            points={belt}
+            stroke="url(#iso-belt)"
+            strokeWidth="36"
+            strokeDasharray={`12 ${beltPitch - 12}`}
+          />
+          <polyline
+            points={belt}
+            stroke="#344E44"
+            strokeWidth="18"
+            strokeOpacity=".48"
+            strokeDasharray={`8 ${beltPitch - 8}`}
+          />
+          <polyline
+            points={belt}
+            stroke="#BDCCC0"
+            strokeWidth="36"
+            strokeOpacity=".7"
+            strokeDasharray={`2 ${beltPitch - 2}`}
+          />
+        </g>
+      </g>
       {stableWorkers.map((workerId, workerIndex) => {
         const station = workerPoint(workerIndex, stableWorkers.length);
         const activeRoute = routeTarget === workerIndex;
         return (
           <g key={workerId}>
+            <polyline
+              points={line([station, exitRampStart])}
+              fill="none"
+              stroke="#86AAA2"
+              strokeWidth="12"
+              strokeLinecap="round"
+              opacity=".35"
+            />
             <polyline
               points={line([gateBase, station])}
               fill="none"
@@ -324,35 +406,24 @@ export function IsometricReplay({
           </g>
         );
       })}
-      <polyline
-        points={line([gateBase, exitPoint])}
-        fill="none"
-        stroke="#63866A"
-        strokeWidth="19"
-        strokeLinecap="round"
-        opacity=".75"
-      />
+      <ReplayRamp from={exitRampStart} to={exitPoint} />
       <g transform={`translate(${gateBase.x} ${gateBase.y})`}>
-        <ellipse cy="32" rx="54" ry="23" fill="#06170E" opacity=".6" />
+        <ellipse cy="29" rx="46" ry="18" fill="#101D22" opacity=".55" />
         <path
           d="M-41 -11 -4 -39 46 -20 8 10Z"
-          fill="#B0C7AD"
-          stroke="#E3EAD5"
+          fill="#9AACA9"
+          stroke="#C1CDCA"
         />
-        <path d="M-41 -11 8 10 8 43 -41 22Z" fill="#345F45" stroke="#9AB69A" />
-        <path d="M8 10 46 -20 46 12 8 43Z" fill="#193C2B" stroke="#8DAA91" />
+        <path d="M-41 -11 8 10 8 43 -41 22Z" fill="#516365" stroke="#8C9C9C" />
+        <path d="M8 10 46 -20 46 12 8 43Z" fill="#30474A" stroke="#74858A" />
+        <path d="M-33 1 0 15 0 39 -33 25Z" fill="#12242A" />
+        <path d="M-30 4 -3 16" stroke="#809795" strokeWidth="2" />
         <path
           d="M-24 -9 1 -28 28 -18 3 1Z"
           fill={current?.kind === 'dispatch' ? accent : '#436A4F'}
-          stroke="#E6EFDC"
+          stroke="#CBDAD5"
         />
-        <text
-          y="70"
-          textAnchor="middle"
-          fill="#F4F7E9"
-          fontSize="14"
-          fontWeight="800"
-        >
+        <text x="54" y="34" className="diorama-scene-label">
           DESPATX
         </text>
       </g>
@@ -372,14 +443,11 @@ export function IsometricReplay({
         <path d="M-50 -9 2 -29 52 -7 0 14Z" fill="#8DAA92" stroke="#D2E4C9" />
         <path d="M-50 -9 0 14 0 25 -50 2Z" fill="#31563D" />
         <path d="M0 14 52 -7 52 6 0 25Z" fill="#1F3E2C" />
-        <text
-          y="49"
-          textAnchor="middle"
-          fill="#E6F2DD"
-          fontSize="13"
-          fontWeight="800"
-        >
+        <text y="49" textAnchor="middle" className="diorama-scene-label">
           SORTIDA
+        </text>
+        <text y="66" textAnchor="middle" className="diorama-scene-caption">
+          {state.completed.length} acabades
         </text>
       </g>
       {[...positions.entries()]
@@ -393,14 +461,20 @@ export function IsometricReplay({
             <Parcel id={id} selected={current?.taskId === id} />
           </g>
         ))}
-      <text x="230" y="482" fill="#E6F2DD" fontSize="14" fontWeight="800">
+      <ReplayEntryArch point={entryPoint} lightRef={entryLightRef} />
+      <text x="171" y="537" textAnchor="middle" className="diorama-scene-label">
         ENTRADA
       </text>
-      <text x="445" y="396" fill="#E6F2DD" fontSize="14" fontWeight="800">
-        CUA · ORDRE D'ARRIBADA
+      <text x="451" y="349" textAnchor="middle" className="diorama-scene-label">
+        CUA
       </text>
-      <text x="1020" y="232" fill="#E6F2DD" fontSize="13" fontWeight="800">
-        {state.completed.length} ACABADES
+      <text
+        x="451"
+        y="365"
+        textAnchor="middle"
+        className="diorama-scene-caption"
+      >
+        Ordre d'arribada
       </text>
     </svg>
   );

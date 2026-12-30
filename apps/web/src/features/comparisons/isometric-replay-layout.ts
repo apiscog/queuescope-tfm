@@ -1,6 +1,6 @@
 import type { ReplayEvent } from '@queuescope/contracts';
 
-import { stateAfterEvents, visibleIds, type ReplayState } from './replay-state';
+import { stateAfterEvents, type ReplayState } from './replay-state';
 
 export type Point = { x: number; y: number };
 
@@ -12,7 +12,12 @@ export function project({ x, y, z = 0 }: WorldPoint): Point {
 }
 
 export const gatePoint = project({ x: 7, y: 4, z: 0.6 });
-export const exitPoint = project({ x: 12.7, y: 4.1 });
+export const entryLaneY = 5;
+export const entryPoint = project({ x: 0.2, y: entryLaneY });
+export const entryRampFoot = project({ x: -1.4, y: entryLaneY, z: -0.29 });
+export const entryParcelPoint = project({ x: 0.2, y: entryLaneY, z: 0.35 });
+export const exitRampStart = project({ x: 11.4, y: 4.1, z: 0.35 });
+export const exitPoint = project({ x: 13.1, y: 4.1 });
 
 export function workerPoint(index: number, count: number): Point {
   // Els tres primers llocs no es mouen quan s'afegeix un destí llunyà.
@@ -33,28 +38,25 @@ export function workerPoint(index: number, count: number): Point {
 
 export function scenePositions(
   state: ReplayState,
-  allTaskIds: readonly string[],
   workerIds: readonly string[],
-  pinnedQueueTask?: string,
-  pinnedArrivalTask?: string,
+  current?: ReplayEvent,
+  next?: ReplayEvent,
 ): Map<string, Point> {
   const positions = new Map<string, Point>();
-  const future = allTaskIds.filter((id) => !state.entered.has(id));
-  const visibleFuture = future.slice(0, 2);
-  if (
-    pinnedArrivalTask &&
-    future.includes(pinnedArrivalTask) &&
-    !visibleFuture.includes(pinnedArrivalTask)
-  ) {
-    visibleFuture.push(pinnedArrivalTask);
+  const arriving = current?.kind === 'arrival' ? current.taskId : undefined;
+  const dispatching = next?.kind === 'dispatch' ? next.taskId : undefined;
+  const visibleQueue = state.pending.slice(0, 5);
+  for (const id of [arriving, dispatching]) {
+    if (id === undefined || visibleQueue.includes(id)) continue;
+    if (visibleQueue.length === 6) visibleQueue.splice(4, 1);
+    visibleQueue.push(id);
   }
-  visibleFuture.forEach((id, index) => {
-    positions.set(id, project({ x: 0.2 + index * 0.62, y: 5.4, z: 0.35 }));
-  });
-
-  visibleIds(state.pending, pinnedQueueTask).visible.forEach((id, index) => {
-    positions.set(id, project({ x: 2 + index * 0.76, y: 5, z: 0.35 }));
-  });
+  const visibleSet = new Set(visibleQueue);
+  state.pending
+    .filter((id) => visibleSet.has(id))
+    .forEach((id, index) => {
+      positions.set(id, project({ x: 2 + index * 0.76, y: 5, z: 0.35 }));
+    });
 
   workerIds.forEach((workerId, index) => {
     const taskId = state.active.get(workerId);
@@ -64,7 +66,7 @@ export function scenePositions(
   });
 
   state.completed.slice(-3).forEach((id, index) => {
-    positions.set(id, project({ x: 11.4 + index * 0.42, y: 4.1, z: 0.35 }));
+    positions.set(id, project({ x: 12.65 + index * 0.48, y: 4.1, z: 0.35 }));
   });
   return positions;
 }
@@ -72,30 +74,30 @@ export function scenePositions(
 export function transitionPoints(
   events: readonly ReplayEvent[],
   index: number,
-  allTaskIds: readonly string[],
   workerIds: readonly string[],
 ): { from: Point; via: Point; to: Point } | null {
   const event = events[index];
   if (!event) return null;
   const previous = stateAfterEvents(events, index - 1);
   const current = stateAfterEvents(events, index);
-  const before = scenePositions(
-    previous,
-    allTaskIds,
-    workerIds,
-    event.kind === 'dispatch' ? event.taskId : undefined,
-    event.kind === 'arrival' ? event.taskId : undefined,
-  );
-  const after = scenePositions(current, allTaskIds, workerIds);
-  const from = before.get(event.taskId);
+  const after = scenePositions(current, workerIds, event, events[index + 1]);
   const to = after.get(event.taskId);
+  if (!to) return null;
+  if (event.kind === 'arrival') {
+    const landing = { ...entryRampFoot, y: entryRampFoot.y - 16 };
+    return { from: { ...landing, y: landing.y - 55 }, via: landing, to };
+  }
+  const before = scenePositions(previous, workerIds, events[index - 1], event);
+  const from = before.get(event.taskId);
   if (!from || !to) return null;
   return {
     from,
     via:
       event.kind === 'dispatch'
         ? gatePoint
-        : { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 20 },
+        : event.kind === 'completion'
+          ? exitRampStart
+          : { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - 20 },
     to,
   };
 }
